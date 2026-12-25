@@ -2,7 +2,7 @@ use anyhow::{Context, Result, ensure};
 use chrono::{Days, NaiveDate, Timelike};
 use clap::{Parser, Subcommand};
 use munshi::{
-    backtest,
+    backtest::{self, Rule},
     config::{self, Config},
     kite::{Kite, KiteError},
     ledger::Ledger,
@@ -51,8 +51,10 @@ enum Cmd {
     /// Manage saved past prices
     #[command(subcommand)]
     Prices(PricesCmd),
-    /// Test the swing rule on past prices against an index ETF
+    /// Test a rule on past prices against an index ETF
     Backtest {
+        #[arg(long, value_enum, default_value_t = Rule::Swing)]
+        rule: Rule,
         /// Use the years kept aside for one honest check. Run it once
         #[arg(long = "final")]
         final_test: bool,
@@ -159,7 +161,11 @@ fn main() -> Result<()> {
         Cmd::Prices(PricesCmd::Download) => {
             prices::download(&kite, &mut open_prices()?, last_finished_day())
         }
-        Cmd::Backtest { final_test, total } => run_backtest(&config, final_test, total),
+        Cmd::Backtest {
+            rule,
+            final_test,
+            total,
+        } => run_backtest(&config, rule, final_test, total),
         Cmd::Telegram(TelegramCmd::Setup) => telegram_setup(),
         Cmd::Schedule(ScheduleCmd::Install) => {
             linked_bot()?;
@@ -250,7 +256,7 @@ fn open_prices() -> Result<Prices> {
     Prices::open(&paths::data_dir()?.join("prices.db"))
 }
 
-fn run_backtest(config: &Config, final_test: bool, total: Option<u32>) -> Result<()> {
+fn run_backtest(config: &Config, rule: Rule, final_test: bool, total: Option<u32>) -> Result<()> {
     let day = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).expect("valid date");
     let (from, to) = if final_test {
         (day(2022, 1, 1), day(2026, 11, 30))
@@ -269,19 +275,24 @@ fn run_backtest(config: &Config, final_test: bool, total: Option<u32>) -> Result
         Some(percent) => percent,
     };
     let store = open_prices()?;
+    let start_percent = match rule {
+        Rule::Swing => swing_percent,
+        Rule::Strongest => 100,
+    };
     let result = backtest::compare(
+        rule,
         &store.load()?,
         &Universe::nifty_100()?,
         prices::BENCHMARK,
         from,
         to,
         total as f64,
-        (total * swing_percent) as f64 / 100.0,
+        (total * start_percent) as f64 / 100.0,
     )?;
     println!("{}", result.report(prices::BENCHMARK));
     if final_test {
-        let runs = store.record_final_test(&format!("{:?}", result.verdict()))?;
-        println!("\nFinal test number {runs}.");
+        let runs = store.record_final_test(rule.name(), &format!("{:?}", result.verdict()))?;
+        println!("\nFinal test number {runs} for this rule.");
         if runs > 1 {
             println!(
                 "Only the first one is a fair check. Changing the rule and trying again is not."

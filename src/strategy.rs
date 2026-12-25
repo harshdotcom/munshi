@@ -1,9 +1,10 @@
-//! The first swing rule. Every function sees prices only up to the day being
+//! The rules under test. Every function sees prices only up to the day being
 //! decided, so it cannot use the future. Live proposals will reuse this code.
 //!
 //! These settings were fixed before any result was seen.
 
 use crate::kite::Bar;
+use chrono::Days;
 
 const TREND_DAYS: usize = 200;
 const BREAKOUT_DAYS: usize = 20;
@@ -66,10 +67,22 @@ pub fn should_exit(history: &[Bar], bought_at: f64, days_held: usize) -> bool {
     trend_ended || (days_held >= PATIENCE_DAYS && today.close <= bought_at)
 }
 
+/// Gain over the past year, leaving out the latest month. `None` if there was
+/// no price near either date, for example for a recent listing.
+pub fn year_strength(history: &[Bar]) -> Option<f64> {
+    let today = history.last()?.date;
+    let close_before = |days: u64| {
+        let target = today - Days::new(days);
+        let bar = history[..history.partition_point(|b| b.date <= target)].last()?;
+        ((target - bar.date).num_days() <= 10).then_some(bar.close)
+    };
+    Some(close_before(30)? / close_before(365)? - 1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{Days, NaiveDate};
+    use chrono::NaiveDate;
 
     fn bars(closes: impl IntoIterator<Item = f64>) -> Vec<Bar> {
         let start = NaiveDate::from_ymd_opt(2020, 1, 1).unwrap();
@@ -114,5 +127,20 @@ mod tests {
         assert!(!should_exit(&flat_then(105.0), 110.0, 29));
         assert!(should_exit(&flat_then(105.0), 110.0, 30));
         assert!(!should_exit(&flat_then(105.0), 104.0, 90));
+    }
+
+    #[test]
+    fn year_strength_skips_the_latest_month_and_new_listings() {
+        // 100 for 40 days, then 150, then 999 during the latest month.
+        let prices = (0..=370).map(|i| match i {
+            0..40 => 100.0,
+            40..=340 => 150.0,
+            _ => 999.0,
+        });
+        let all = bars(prices);
+        assert!((year_strength(&all).unwrap() - 0.5).abs() < 1e-9);
+        assert!(year_strength(&all[5..]).is_some());
+        assert_eq!(year_strength(&all[6..]), None);
+        assert_eq!(year_strength(&[]), None);
     }
 }

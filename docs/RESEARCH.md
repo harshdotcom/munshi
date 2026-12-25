@@ -16,6 +16,13 @@ Nobody can reliably know in advance which shares will do well. This workflow aim
 Chosen before seeing any result:
 - Once a quarter, rank that day's Nifty 100 members by their gain over the past 12 months, leaving out the latest month
 - Hold the top 10 in equal amounts, and replace those that drop out
+
+Exact details, also fixed before the first run:
+- Decide at the close of the first day and of the last trading day of each quarter, and trade at the next open
+- The gain runs from the close 365 days ago to the close 30 days ago. A share without a price within 10 days of either date is left out
+- A share that stays in the top 10 is not resized. A new one gets a tenth of the account's value, or an equal part of the cash if there is less
+- Leave out shares that cost more than a tenth of the account
+- No stop-loss. Money from sales pays for purchases on the same day
 - Include charges and slippage, using the same data and periods as the [swing test](BACKTEST.md)
 
 It passes only if it beats the ETF after costs in 2015 to 2021 and then in the unused 2022 to 2026 period. If it fails, the answer is to keep buying the ETF. Each extra method tried makes a lucky pass more likely, so every attempt is recorded, including failures.

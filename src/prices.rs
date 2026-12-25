@@ -42,8 +42,8 @@ impl Prices {
                  PRIMARY KEY (symbol, day)) STRICT, WITHOUT ROWID;
              CREATE TABLE IF NOT EXISTS downloads (
                  symbol TEXT PRIMARY KEY, up_to TEXT NOT NULL) STRICT;
-             CREATE TABLE IF NOT EXISTS final_tests (
-                 id INTEGER PRIMARY KEY, result TEXT NOT NULL,
+             CREATE TABLE IF NOT EXISTS final_runs (
+                 id INTEGER PRIMARY KEY, rule TEXT NOT NULL, result TEXT NOT NULL,
                  run_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) STRICT;",
         )?;
         Ok(Self { db })
@@ -98,13 +98,17 @@ impl Prices {
         Ok(all)
     }
 
-    /// Records a final test and returns how many there have been.
-    pub fn record_final_test(&self, result: &str) -> Result<u32> {
-        self.db
-            .execute("INSERT INTO final_tests (result) VALUES (?1)", [result])?;
-        Ok(self
-            .db
-            .query_row("SELECT COUNT(*) FROM final_tests", [], |r| r.get(0))?)
+    /// Records a final test and returns how many this rule has had.
+    pub fn record_final_test(&self, rule: &str, result: &str) -> Result<u32> {
+        self.db.execute(
+            "INSERT INTO final_runs (rule, result) VALUES (?1, ?2)",
+            [rule, result],
+        )?;
+        Ok(self.db.query_row(
+            "SELECT COUNT(*) FROM final_runs WHERE rule = ?1",
+            [rule],
+            |r| r.get(0),
+        )?)
     }
 }
 
