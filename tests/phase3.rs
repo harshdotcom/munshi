@@ -100,7 +100,7 @@ esac"#,
         let path = self.dir.path().join("config.toml");
         fs::write(
             &path,
-            "[budget]\ndaily = 1000\ntotal = 50000\nlong_term_percent = 100",
+            "[budget]\ndaily = 1000\ntotal = 50000\nlong_term_percent = 100\n[long_term]\netf = \"NIFTYBEES\"",
         )
         .unwrap();
         let config = Config::read(&path).unwrap();
@@ -177,7 +177,7 @@ fn an_approved_proposal_is_bought_once() {
     );
     let log = w.log.borrow().join("\n---\n");
     assert!(
-        log.contains("PRACTICE: no real money\nBUY 17 × NIFTYBEES"),
+        log.contains("PRACTICE: no real money\nYour weekly plan: 17 × NIFTYBEES"),
         "{log}"
     );
     assert!(log.contains("Highest price accepted: ₹281.40"), "{log}");
@@ -359,4 +359,14 @@ fn an_older_ledger_is_upgraded_without_losing_the_budget() {
     let ledger = Ledger::open(Path::new(&path)).unwrap();
     assert_eq!(ledger.available().unwrap(), 70_000);
     assert!(ledger.open_proposal().unwrap().is_none());
+}
+
+#[test]
+fn without_a_chosen_etf_nothing_is_suggested() {
+    let source = std::fs::read_to_string("config.example.toml").unwrap();
+    assert!(source.contains("etf = \"\""), "the example names no ETF");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, source).unwrap();
+    assert_eq!(Config::read(&path).unwrap().etf(), None);
 }

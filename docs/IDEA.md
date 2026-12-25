@@ -1,6 +1,6 @@
 # The idea
 
-Munshi watches the market, applies fixed rules and sends you a proposal. You tap Approve or Reject. It handles the rest.
+Munshi reads your own data and reminds you of the plan you set, with the cost and risk. You tap Approve or Reject. The swing parts below are off, because no rule has passed its tests.
 
 ## A normal trading day
 | When | What happens | Your part |

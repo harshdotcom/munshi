@@ -1,13 +1,13 @@
 # Munshi: Stock Agent
 
-A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being built to propose trades, show the risk on your phone and act only after you approve.
+A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It turns your own data into a clear picture of what you own, how it is growing and where the risk is. You set the plan, and nothing happens unless you approve.
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. None of the three share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10 and weekly dips](docs/RESEARCH.md)), so Munshi proposes only the ETF. The AI agent is not built yet.
+> **Status: practice mode.** Once a week, Munshi reminds you of the plan you set, with your own ETF and budget, and simulates the purchase after you approve. It cannot place real orders. None of the three share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10 and weekly dips](docs/RESEARCH.md)), so Munshi does not pick shares. The AI agent is not built yet.
 
 ## What works today
-- **Weekly proposal** on Telegram with Approve and Reject buttons, followed by a simulated purchase
+- **Weekly plan reminder** on Telegram for the ETF you chose, with Approve and Reject buttons, followed by a simulated purchase
 - **Wealth report** once a month on Telegram: money added, profit, growth next to the index ETF, and holdings that are too large
 - **Holdings review:** size, profit and price trend of each share you own, next to the index
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
@@ -21,7 +21,7 @@ In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to
 |---|---|
 | 1. Read-only | Daily summary, budget and reminder (done) |
 | 2. Backtests | Three share-picking rules tested on past prices (none passed) |
-| 3. ETF practice | Weekly ETF proposals, Telegram approvals and simulated orders (now being tried out) |
+| 3. ETF practice | Weekly plan reminders, Telegram approvals and simulated orders (now being tried out) |
 | 4. Wealth report | Monthly growth next to the index ETF (built) |
 | 5. Real ETF purchases | You place the order in the Kite app, and Munshi checks it |
 | 6. Swing practice | Only if a rule passes its tests |
@@ -48,7 +48,7 @@ munshi telegram setup      # links your own Telegram bot
 munshi init                # creates your private settings file; edit it next
 munshi budget start        # optional; starts today and cannot be reset
 munshi summary             # compare this with the Kite app
-munshi schedule install    # weekdays: reminder 08:45, proposal 10:00, summary 16:15
+munshi schedule install    # weekdays: reminder 08:45, weekly plan 10:00, summary 16:15
 ```
 
 The scheduled times use your Mac's time zone, and the Mac must be awake.
@@ -61,7 +61,7 @@ The scheduled times use your Mac's time zone, and the Mac must be awake.
 | `budget.daily` | Rupees added on each trading day |
 | `budget.total` | Budget stops growing at this amount |
 | `budget.long_term_percent` | Share for long-term investing; the rest is for swing trades |
-| `long_term.etf` | NSE symbol of the index ETF to buy; NIFTYBEES by default |
+| `long_term.etf` | NSE symbol of the ETF you choose. There is no default, and no weekly plan until you set it |
 | `kite.path` | Full path to the Kite CLI, if it is not in the usual place |
 
 Changes apply to new trading days. To use Munshi without a budget, delete the `[budget]` section.
@@ -73,8 +73,8 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi check` | Shows whether Kite, Telegram and the budget are ready |
 | `munshi summary` | Prints today's summary |
 | `munshi summary --send` | Prints it and sends it to Telegram |
-| `munshi propose` | Sends this week's proposal and waits up to 30 minutes for your answer |
-| `munshi pause`, `munshi resume` | Stops or restarts proposals |
+| `munshi propose` | Sends this week's plan and waits up to 30 minutes for your answer |
+| `munshi pause`, `munshi resume` | Stops or restarts the weekly plan |
 | `munshi review` | Shows facts about the shares you own |
 | `munshi progress` | Saves your holdings and shows growth since the first report |
 | `munshi remind` | Sends a reminder if Kite needs a login |
@@ -127,4 +127,4 @@ Munshi is open source under the [MIT licence](LICENSE). You can use, change and 
 Built by Harsh Jha: [LinkedIn](https://www.linkedin.com/in/harshjha-iiti/), [GitHub](https://github.com/harshdotcom). Project page: [harshdotcom.github.io/munshi](https://harshdotcom.github.io/munshi/).
 
 ## Disclaimer
-This is a personal tool for managing your own money. Do not use it to give stock tips to others; in India that can need SEBI registration. It is not affiliated with or endorsed by Zerodha, and it is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.
+This is a personal tool for managing your own money. Do not use it to give stock tips to others; in India that can need SEBI registration. It is not affiliated with or endorsed by Zerodha, and it does not recommend any share or ETF. This is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.

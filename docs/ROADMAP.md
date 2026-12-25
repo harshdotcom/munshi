@@ -8,7 +8,7 @@ Munshi is a tool for your own money. Regular investing in an index ETF is the ma
 |---|---|---|
 | **1. Read-only** (done) | Daily summary, budget and reminder | Matches the Kite app for 5 trading days |
 | **2. Backtests** (three rules tested, none passed) | [Swing](BACKTEST.md), [strongest 10 and weekly dips](RESEARCH.md) | Beats the index ETF after costs in both test periods |
-| **3. ETF practice** (now being tried out) | Weekly proposal, approval on Telegram, simulated purchase | 8 weeks with no duplicate orders or limit breaches |
+| **3. ETF practice** (now being tried out) | Weekly reminder of the plan you set, approval on Telegram, simulated purchase | 8 weeks with no duplicate orders or limit breaches |
 | **4. Wealth report** (built) | Money added, profit and growth next to the index ETF, once a month | Matches the Kite app |
 | **5. Real ETF purchases** | You place the order in the Kite app; Munshi checks that it went through | 4 clean weeks, starting with at most 20% of the total budget |
 | **6. Swing practice** (only if a rule passes phase 2) | At most one proposal a week, with stop-loss tracking | 6 months, still ahead of the ETF |

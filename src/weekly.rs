@@ -53,7 +53,9 @@ fn receive(ledger: &Ledger, chat: &dyn Messenger, wait: i64) -> Result<Vec<Event
     let (events, next) = chat.poll(old, wait)?;
     if events.contains(&Event::Stop) {
         ledger.set_paused(true)?;
-        chat.say("Paused. No new proposals or orders. To restart, run on your Mac: munshi resume")?;
+        chat.say(
+            "Paused. No weekly plan messages or orders. To restart, run on your Mac: munshi resume",
+        )?;
     }
     if next != old {
         ledger.set_inbox_offset(next)?;
@@ -127,12 +129,20 @@ fn create(
     let iso = now.iso_week();
     let week = format!("{}-W{:02}", iso.year(), iso.week());
     if ledger.week_is_done(&week)? {
-        return Ok(Err("This week's proposal is already done.".into()));
+        return Ok(Err("This week's plan is already done.".into()));
     }
-    let symbol = config.etf();
+    let Some(symbol) = config.etf() else {
+        return Ok(Err(
+            "No ETF is set. Munshi does not choose one for you. Add your own choice \
+             as `etf` under [long_term] in your settings."
+                .into(),
+        ));
+    };
     let quote = kite.quote(symbol)?;
     if !is_live(&quote, now) {
-        return Ok(Err("The market is closed, so there is no proposal.".into()));
+        return Ok(Err(
+            "The market is closed, so the weekly plan is not due now.".into(),
+        ));
     }
     ledger.accrue(&kite.trading_days(start, now.date_naive())?, &rules)?;
 
@@ -159,7 +169,7 @@ fn create(
     })?;
     let value = units * quote.price;
     let text = format!(
-        "{}\n\nCost: about {} plus about {} charges\nHighest price accepted: {}\n\
+        "{}\n\nYou chose this ETF and budget in your settings.\nCost: about {} plus about {} charges\nHighest price accepted: {}\n\
          Budget left after this: about {}\n\n\
          No stop-loss. Its value can fall and stay down for years.\n\
          Expires at {} IST. No answer means no purchase.",
@@ -308,7 +318,7 @@ fn charge(value: i64) -> i64 {
 
 fn title(p: &Proposal) -> String {
     format!(
-        "PRACTICE: no real money\nBUY {} × {} at about {} (long-term)",
+        "PRACTICE: no real money\nYour weekly plan: {} × {} at about {}",
         p.units,
         p.symbol,
         money(p.price)

@@ -52,7 +52,7 @@ Modules below that are not named here are planned.
 | `charges` | Zerodha's charges |
 | `backtest` | Replays the strategy and risk code on past prices |
 | `agent` | Runs Claude with read-only tools to research, explain, flag or veto. See [AGENT.md](AGENT.md) |
-| `weekly` | Proposes the weekly ETF purchase, waits, checks again and records it |
+| `weekly` | Sends the weekly plan for the ETF the owner chose, waits, checks again and records it |
 | `proposals` | Stores proposals and practice orders. The database allows one purchase a week |
 | `review` | Facts about current holdings |
 | `telegram` | Implements the `Messenger` interface, which WhatsApp can use later |

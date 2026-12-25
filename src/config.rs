@@ -90,6 +90,7 @@ impl Config {
         ensure!(
             config
                 .etf()
+                .unwrap_or_default()
                 .chars()
                 .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
             "long_term.etf must be an NSE symbol such as NIFTYBEES"
@@ -97,13 +98,9 @@ impl Config {
         Ok(config)
     }
 
-    /// The index ETF for long-term purchases.
-    pub fn etf(&self) -> &str {
-        self.long_term
-            .etf
-            .as_deref()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(crate::prices::BENCHMARK)
+    /// The ETF the owner chose. There is no default: Munshi never picks one.
+    pub fn etf(&self) -> Option<&str> {
+        self.long_term.etf.as_deref().filter(|s| !s.is_empty())
     }
 
     /// Background jobs have a minimal PATH, so this is always a full path.
@@ -165,12 +162,13 @@ mod tests {
     }
 
     #[test]
-    fn etf_has_a_default_and_must_look_like_a_symbol() {
-        let etf = |s: &str| Config::parse(s).map(|c| c.etf().to_owned());
-        assert_eq!(etf("").unwrap(), "NIFTYBEES");
+    fn etf_has_no_default_and_must_look_like_a_symbol() {
+        let etf = |s: &str| Config::parse(s).map(|c| c.etf().map(str::to_owned));
+        assert_eq!(etf("").unwrap(), None);
+        assert_eq!(etf("[long_term]\netf = \"\"").unwrap(), None);
         assert_eq!(
             etf("[long_term]\netf = \"SETFNIF50\"").unwrap(),
-            "SETFNIF50"
+            Some("SETFNIF50".to_owned())
         );
         assert!(etf("[long_term]\netf = \"nifty bees\"").is_err());
     }

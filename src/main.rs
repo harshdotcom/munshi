@@ -132,7 +132,7 @@ fn main() -> Result<()> {
             // Clears an old /stop first, so it cannot pause Munshi again later.
             read_inbox();
             ledger()?.set_paused(false)?;
-            println!("Proposals can start again.");
+            println!("Your weekly plan can start again.");
             Ok(())
         }
         Cmd::Review => {
@@ -234,9 +234,9 @@ fn propose(kite: &Kite, config: &Config) -> Result<()> {
         Err(e) => {
             owner.say(&match e.downcast_ref::<KiteError>() {
                 Some(KiteError::NotLoggedIn) => {
-                    format!("No proposal today. {}", report::LOGIN_MESSAGE)
+                    format!("No weekly plan message today. {}", report::LOGIN_MESSAGE)
                 }
-                _ => format!("Weekly proposal failed: {e:#}"),
+                _ => format!("Weekly plan failed: {e:#}"),
             })?;
             Err(e)
         }
@@ -334,6 +334,12 @@ fn check(kite: &Kite, config: &Config) -> Result<()> {
             (Some(_), Some(day)) => format!("started {day}"),
             (Some(_), None) => "not started; run `munshi budget start`".to_owned(),
         }
+    );
+    println!(
+        "ETF:      {}",
+        config
+            .etf()
+            .unwrap_or("not set; add your own choice to your settings")
     );
     session.map_err(Into::into)
 }

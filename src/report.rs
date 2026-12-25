@@ -58,7 +58,9 @@ pub fn daily(
         }
     }
     if ledger.is_paused()? {
-        text.push_str("\n\nProposals are paused. Run `munshi resume` on your Mac to restart.");
+        text.push_str(
+            "\n\nYour weekly plan is paused. Run `munshi resume` on your Mac to restart.",
+        );
     }
     text.push_str("\n\nPractice mode: no real orders can be placed.");
     Ok(text)

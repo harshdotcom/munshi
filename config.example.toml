@@ -16,8 +16,9 @@ total = 100000
 long_term_percent = 100
 
 [long_term]
-# The index ETF to buy each week, as its NSE symbol.
-etf = "NIFTYBEES"
+# The ETF you choose for your weekly plan, as its NSE symbol. Munshi does not
+# choose one for you, and there is no weekly plan until you fill this in.
+etf = ""
 
 # Optional. Set this only if the Kite CLI is not at ~/.local/bin/kite.
 # [kite]

@@ -2,7 +2,7 @@
 name = "munshi"
 version = "0.1.0"
 edition = "2024"
-description = "Stock agent for Zerodha Kite that proposes trades, shows the risk and acts only with your approval"
+description = "Personal agent for your own Zerodha Kite account: tracks your holdings and follows the plan you set"
 repository = "https://github.com/harshdotcom/munshi"
 readme = "README.md"
 license = "MIT"

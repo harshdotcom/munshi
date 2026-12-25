@@ -7,7 +7,7 @@ What changed in Munshi, newest first. No version has been formally released yet.
 ### 25 December 2026
 
 **Added**
-- Weekly index ETF proposal on Telegram, with Approve and Reject buttons. Purchases are simulated.
+- Weekly plan reminder on Telegram for the ETF you chose, with Approve and Reject buttons. Purchases are simulated.
 - `/stop` on Telegram, and `munshi pause` and `munshi resume` on the Mac
 - Daily portfolio summary and Kite login reminder on Telegram
 - Monthly wealth report on Telegram, and `munshi progress`
