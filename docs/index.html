@@ -22,12 +22,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--red:#b0102b;--ink:#1f1a1b;--soft:#5f5658;--rule:#e6e1e2;--tint:#faf7f7}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 "Anek Devanagari",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 "Anek Latin",system-ui,sans-serif;overflow-x:clip}
 .in{max-width:1040px;margin:auto}
 .band{padding:0 max(5vw,18px)}
 section .in{border-top:1px solid var(--rule);padding-block:clamp(52px,7vw,88px)}
@@ -43,22 +43,20 @@ a{color:var(--red);text-underline-offset:.2em}
 .top a{color:var(--ink);text-decoration:none;min-height:44px;display:flex;align-items:center;font-weight:500}
 .top a:hover{color:var(--red)}
 .top .brand{margin-right:auto;font-size:24px;font-weight:700;gap:10px}
-.brand span{color:var(--red)}
 .split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(36px,6vw,88px);align-items:center;padding-block:clamp(28px,5vw,64px) clamp(52px,7vw,88px)}
 .lead{font-size:20px;line-height:1.5;margin-top:20px;max-width:42ch;color:var(--soft)}
 .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.btn{display:inline-flex;align-items:center;min-height:50px;padding:4px 22px 0;border-radius:8px;font-weight:600;text-decoration:none;background:var(--red);color:#fff}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--red);color:#fff}
 .btn.b{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #bdb3b5}
 .btn:hover{filter:brightness(.94)}
 .note{margin-top:24px;font-size:16px;color:var(--soft);max-width:46ch}
 
 .chat{max-width:380px;margin-left:auto;background:var(--tint);border:1px solid var(--rule);border-radius:18px;overflow:hidden;font-size:16px;line-height:1.42}
-.chat header{background:#fff;border-bottom:1px solid var(--rule);padding:13px 16px 9px;font-weight:600;display:flex;gap:10px;align-items:center}
-.chat header i{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:600 17px/33px "Anek Devanagari",sans-serif;text-align:center}
+.chat header{background:#fff;border-bottom:1px solid var(--rule);padding:11px 16px;font-weight:600;display:flex;gap:10px;align-items:center}
 .msg{margin:14px 14px 8px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:13px 14px 9px;min-height:252px}
 .msg p+p{margin-top:10px}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px 14px}
-button{font:600 16px/1 "Anek Devanagari",system-ui,sans-serif;min-height:46px;border:1px solid #bdb3b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:4px 18px 0}
+button{font:600 16px/1 "Anek Latin",system-ui,sans-serif;min-height:46px;border:1px solid #bdb3b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:0 18px}
 button:hover{border-color:var(--red);color:var(--red)}
 .keys button[hidden]{display:none}.keys .wide{grid-column:1/-1}
 .cap{max-width:380px;margin:12px 0 0 auto;font-size:15px;color:var(--soft)}
@@ -74,7 +72,7 @@ button:hover{border-color:var(--red);color:var(--red)}
 .bar div{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;line-height:1}
 .bar div::before{content:"";flex:none;height:22px;width:calc(var(--v)*5.4%);min-width:4px;background:#c9bfc1;border-radius:0 3px 3px 0}
 .bar.etf div::before{background:var(--red)}
-.bar span{padding-top:3px}
+
 .fine{margin-top:32px;font-size:16px;color:var(--soft);max-width:75ch}
 
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,6vw,80px)}
@@ -113,8 +111,8 @@ pre{font-size:13px;padding:16px}
 <body>
 <div class="band"><div class="in">
 <nav class="top" aria-label="Main">
-<a class="brand" href="./"><span lang="hi">मुंशी</span> Munshi</a>
-<a href="#how">How it works</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#contact">Contact</a>
+<a class="brand" href="./"><img src="favicon.svg" alt="" width="34" height="34">Munshi</a>
+<a href="#how">How it works</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
 <a class="gh" href="https://github.com/harshdotcom/munshi">GitHub</a>
 </nav>
 <main class="split" id="main">
@@ -126,7 +124,7 @@ pre{font-size:13px;padding:16px}
 </div>
 <div>
 <div class="chat">
-<header><i lang="hi" aria-hidden="true">मु</i>Munshi</header>
+<header><img src="favicon.svg" alt="" width="30" height="30">Munshi</header>
 <div class="msg" id="msg" aria-live="polite">
 <p><b>PRACTICE: no real money<br>BUY 36 × NIFTYBEES at about ₹270.00 <span style="white-space:nowrap">(long-term)</span></b></p>
 <p>Cost: about ₹9,720.00 plus about ₹11.55 charges<br>Highest price accepted: ₹271.35<br>Budget left after this: about ₹268.45</p>
@@ -195,6 +193,17 @@ munshi init</code></pre>
 <button id="copy" type="button">Copy commands</button>
 <p class="after">Next, set your own budget in the settings file. The <a href="https://github.com/harshdotcom/munshi#set-up">README</a> covers that and the remaining steps.</p>
 </div>
+</div></section>
+
+<section class="band" id="changelog"><div class="in">
+<h2>Changelog</h2>
+<p>Version 0.1.0 is in development. Latest changes: 25 December 2026.</p>
+<dl>
+<div><dt>Added</dt><dd>Weekly practice proposals, a daily summary, a review of the shares you own, private settings and this page.</dd></div>
+<div><dt>Tested and not used</dt><dd>Swing trades and the 10 strongest shares, because neither held up against the index ETF.</dd></div>
+<div><dt>Fixed</dt><dd>Price downloads no longer stop when Kite repeats a day or sends a day with no price.</dd></div>
+</dl>
+<p class="after"><a href="https://github.com/harshdotcom/munshi/blob/main/CHANGELOG.md">Read the full changelog</a></p>
 </div></section>
 
 <section class="band" id="contact"><div class="in">

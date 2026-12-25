@@ -104,6 +104,7 @@ Everything that runs day to day is Rust. Python is reserved for research and cha
 - [Backtest](docs/BACKTEST.md): how the swing rule is tested
 - [Architecture](docs/ARCHITECTURE.md): how it is built
 - [Roadmap](docs/ROADMAP.md): phases and pass conditions
+- [Changelog](CHANGELOG.md): what changed
 - [Open questions](docs/OPEN_QUESTIONS.md): what must be settled before real orders
 - [Message to Zerodha](docs/ZERODHA_MESSAGE.md): asks whether a script may place orders
 
