@@ -5,6 +5,7 @@ edition = "2024"
 description = "Stock agent for Zerodha Kite that proposes trades, shows the risk and acts only with your approval"
 repository = "https://github.com/harshdotcom/munshi"
 readme = "README.md"
+license = "MIT"
 publish = false
 
 [dependencies]

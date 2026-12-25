@@ -113,6 +113,9 @@ The landing page is [docs/index.html](docs/index.html), made for GitHub Pages.
 ## Data
 Past Nifty 100 members come from [marketcalls/india-index-pit-universe](https://github.com/marketcalls/india-index-pit-universe) (MIT licence). See [data/nifty100](data/nifty100/README.md). Prices are downloaded with your own Kite login and are not part of this repository.
 
+## Licence
+Munshi is open source under the [MIT licence](LICENSE). You can use, change and share it if you keep the copyright notice.
+
 ## Contact
 Built by Harsh Jha: [LinkedIn](https://www.linkedin.com/in/harshjha-iiti/), [GitHub](https://github.com/harshdotcom). Project page: [harshdotcom.github.io/munshi](https://harshdotcom.github.io/munshi/).
 

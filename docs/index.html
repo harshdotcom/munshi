@@ -118,7 +118,7 @@ pre{font-size:13px;padding:16px}
 <div class="band"><div class="in">
 <nav class="top" aria-label="Main">
 <a class="brand" href="./"><img src="favicon.svg?v=2" alt="" width="34" height="34">Munshi</a>
-<a href="#how">How it works</a><a href="#rust">Rust</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
+<a href="#how">How it works</a><a href="#rust">Rust</a><a href="#open">Open source</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
 <a class="gh" href="https://github.com/harshdotcom/munshi">GitHub</a>
 </nav>
 <main class="split" id="main">
@@ -187,6 +187,23 @@ enum Read&lt;'a&gt; {
 <p class="after">The complete list of Kite commands Munshi can run, from <a href="https://github.com/harshdotcom/munshi/blob/main/src/kite.rs">src/kite.rs</a>.</p></div>
 </div></section>
 
+<section class="band" id="open"><div class="in two">
+<div><h2>Open source</h2>
+<p>All of Munshi's code is public, so you can check what it does before you trust it.</p>
+<dl>
+<div><dt>Free to use, change and share</dt><dd>Munshi has the <a href="https://github.com/harshdotcom/munshi/blob/main/LICENSE">MIT licence</a>. Keep the copyright notice when you share it.</dd></div>
+<div><dt>Nothing hidden</dt><dd>The money rules, the test results and the failed ideas are all in the repository.</dd></div>
+<div><dt>Yours to run</dt><dd>You build it from the source code on your own Mac.</dd></div>
+</dl></div>
+<div><h2>Your data stays on your Mac</h2>
+<p>There is no Munshi server and no Munshi account. Nobody behind the project can see your data.</p>
+<dl>
+<div><dt>Settings, budget and records</dt><dd>Saved in a private folder on your Mac, never in the repository.</dd></div>
+<div><dt>Telegram bot token</dt><dd>Kept in macOS Keychain.</dd></div>
+<div><dt>What leaves your Mac</dt><dd>Requests to Zerodha through its Kite CLI, and the messages you get on Telegram, which include portfolio totals.</dd></div>
+</dl></div>
+</div></section>
+
 <section class="band" id="tests"><div class="in">
 <h2>We tested two ways to pick shares. Neither held up.</h2>
 <p>Each rule was compared with simply holding an index ETF, NIFTYBEES, on past Nifty 100 prices. Figures are returns per year after trading charges.</p>
@@ -200,7 +217,6 @@ enum Read&lt;'a&gt; {
 <div><dt>Place a real order</dt><dd>The code can run only a fixed list of Kite read commands.</dd></div>
 <div><dt>See your Kite password or 2FA code</dt><dd>You log in through Zerodha's official Kite CLI.</dd></div>
 <div><dt>Take approval from someone else</dt><dd>Only the Telegram account you linked can answer.</dd></div>
-<div><dt>Send your data to a Munshi server</dt><dd>There isn't one. Settings and records stay on your Mac. Messages, including portfolio totals, pass through Telegram.</dd></div>
 </dl></div>
 <div><h2>Where it stands</h2>
 <ul class="path">
@@ -238,7 +254,7 @@ munshi init</code></pre>
 <h2>Changelog</h2>
 <p>Version 0.1.0 is in development. Latest changes: 25 December 2026.</p>
 <dl>
-<div><dt>Added</dt><dd>Weekly practice proposals, a daily summary, a review of the shares you own, private settings and this page.</dd></div>
+<div><dt>Added</dt><dd>Weekly practice proposals, a daily summary, a review of the shares you own, private settings, this page and the MIT licence.</dd></div>
 <div><dt>Tested and not used</dt><dd>Swing trades and the 10 strongest shares, because neither held up against the index ETF.</dd></div>
 <div><dt>Fixed</dt><dd>Price downloads no longer stop when Kite repeats a day or sends a day with no price.</dd></div>
 </dl>
@@ -252,7 +268,7 @@ munshi init</code></pre>
 </div></section>
 
 <footer class="band"><div class="in">
-<p>A personal project, not affiliated with or endorsed by Zerodha. It is not financial advice. Investing can lose money.</p>
+<p>A personal project, not affiliated with or endorsed by Zerodha. It is not financial advice. Investing can lose money. Open source under the MIT licence.</p>
 <nav aria-label="Documents">
 <a href="https://github.com/harshdotcom/munshi">Source code</a>
 <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RISK.md">Money rules</a>

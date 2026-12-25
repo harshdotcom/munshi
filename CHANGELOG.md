@@ -15,6 +15,7 @@ What changed in Munshi, newest first. No version has been formally released yet.
 - Private settings file, created by `munshi init`, so that anyone can run their own copy
 - `munshi backtest`, which compares two share-picking rules with holding an index ETF
 - Landing page, with a preview image for shared links
+- MIT licence, which makes Munshi open source
 
 **Tested and not used**
 - Swing trades returned 0.4% a year against 12.1% for the index ETF, in 2015 to 2021. See [Backtest](docs/BACKTEST.md).
