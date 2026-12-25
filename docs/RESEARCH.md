@@ -43,7 +43,7 @@ Run on 25 December 2026, after the rule was committed. A separate program writte
 - **Missing companies:** 3.4% of member days have no prices, which may flatter the result.
 
 ### Final test, January 2022 to November 2026
-Run once on 25 December 2026 with the rule unchanged, using a ₹50,000 test amount. The separate Python program gave the same final value and number of trades.
+Run once on 25 December 2026 with the rule unchanged. The separate Python program gave the same final value and number of trades.
 
 | | Top 10 | Index ETF |
 |---|---|---|
@@ -53,7 +53,7 @@ Run once on 25 December 2026 with the rule unchanged, using a ₹50,000 test amo
 
 **It failed, so Munshi will not use it.** It earned less than the ETF and fell more than twice as far.
 
-One known data problem does not change this. The test held Vedanta during its demerger on 30 April 2026, and Kite's old prices are only partly adjusted for it. Removing that whole overnight drop would add about ₹2,080, while the gap to the ETF was ₹7,427.
+One known data problem does not change this. The test held Vedanta during its demerger on 30 April 2026, and Kite's old prices are only partly adjusted for it. Removing that whole overnight drop would raise the return to about 7.8% a year, still below the ETF.
 
 ### Attempts so far
 | Rule | 2015 to 2021 | Final test |
