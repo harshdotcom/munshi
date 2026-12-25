@@ -67,6 +67,49 @@ pub fn should_exit(history: &[Bar], bought_at: f64, days_held: usize) -> bool {
     trend_ended || (days_held >= PATIENCE_DAYS && today.close <= bought_at)
 }
 
+const DIP_DAYS: usize = 10;
+/// Wider than the breakout stop, because a falling share needs more room.
+const DIP_STOP_RANGES: f64 = 3.0;
+const DIP_MAX_DAYS: usize = 20;
+
+/// True when the index ETF closes above its long-term average.
+pub fn market_rising(index: &[Bar]) -> bool {
+    match (index.last(), average_close(index, TREND_DAYS)) {
+        (Some(today), Some(average)) => today.close > average,
+        _ => false,
+    }
+}
+
+fn earlier_closes(history: &[Bar]) -> Option<impl Iterator<Item = f64>> {
+    let (_, before) = history.split_last()?;
+    let recent = &before[before.len().checked_sub(DIP_DAYS)?..];
+    Some(recent.iter().map(|b| b.close))
+}
+
+/// Buy when a share in a long-term uptrend closes below its last 10 closes.
+pub fn dip_entry(history: &[Bar]) -> Option<Entry> {
+    let today = history.last()?;
+    let lowest = earlier_closes(history)?.fold(f64::MAX, f64::min);
+    if today.close <= average_close(history, TREND_DAYS)? || today.close >= lowest {
+        return None;
+    }
+    let stop = today.close - DIP_STOP_RANGES * average_range(history)?;
+    let past = history[history.len().checked_sub(STRENGTH_DAYS + 1)?].close;
+    (stop > 0.0 && stop < today.close).then_some(Entry {
+        price: today.close,
+        stop,
+        strength: today.close / past - 1.0,
+    })
+}
+
+/// Sell when the share closes above its last 10 closes, or after 20 days.
+pub fn dip_exit(history: &[Bar], days_held: usize) -> bool {
+    let recovered = history.last().is_some_and(|today| {
+        earlier_closes(history).is_some_and(|c| today.close > c.fold(f64::MIN, f64::max))
+    });
+    recovered || days_held >= DIP_MAX_DAYS
+}
+
 /// Gain over the past year, leaving out the latest month. `None` if there was
 /// no price near either date, for example for a recent listing.
 pub fn year_strength(history: &[Bar]) -> Option<f64> {
@@ -127,6 +170,36 @@ mod tests {
         assert!(!should_exit(&flat_then(105.0), 110.0, 29));
         assert!(should_exit(&flat_then(105.0), 110.0, 30));
         assert!(!should_exit(&flat_then(105.0), 104.0, 90));
+    }
+
+    #[test]
+    fn dip_buys_a_short_fall_in_a_rising_share_and_sells_the_recovery() {
+        let up = |i: i32| 100.0 + f64::from(i);
+        let rising: Vec<f64> = (0..250).map(up).collect();
+        assert_eq!(dip_entry(&bars(rising.clone())), None, "no dip");
+        let mut dip = rising.clone();
+        dip.push(335.0); // below the last 10 closes (340 to 349), far above the trend
+        let entry = dip_entry(&bars(dip.clone())).unwrap();
+        assert_eq!(entry.price, 335.0);
+        assert!(entry.stop < 335.0);
+        assert!(!dip_exit(&bars(dip.clone()), 5));
+        assert!(dip_exit(&bars(dip.clone()), 20), "time is up");
+        dip.push(350.0); // above the last 10 closes
+        assert!(dip_exit(&bars(dip), 5));
+        let mut crash = rising;
+        crash.push(150.0); // also below the 200-day average
+        assert_eq!(dip_entry(&bars(crash)), None);
+    }
+
+    #[test]
+    fn market_must_be_above_its_average() {
+        assert!(market_rising(&bars((0..200).map(|i| 100.0 + f64::from(i)))));
+        assert!(!market_rising(&bars(
+            (0..200).map(|i| 400.0 - f64::from(i))
+        )));
+        assert!(!market_rising(&bars(
+            (0..199).map(|i| 100.0 + f64::from(i))
+        )));
     }
 
     #[test]

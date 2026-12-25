@@ -276,7 +276,7 @@ fn run_backtest(config: &Config, rule: Rule, final_test: bool, total: Option<u32
     };
     let store = open_prices()?;
     let start_percent = match rule {
-        Rule::Swing => swing_percent,
+        Rule::Swing | Rule::Dip => swing_percent,
         Rule::Strongest => 100,
     };
     let result = backtest::compare(

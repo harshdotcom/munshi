@@ -63,6 +63,19 @@ One known data problem does not change this. The test held Vedanta during its de
 
 The 2022 to 2026 period is now less useful as a surprise, because we have seen how shares behaved in it. A further method would also need a long practice period before anyone relies on it.
 
+## Second swing rule: weekly dips
+Fixed before the first run, to match a routine one person can manage:
+- **When:** decide once a week, on its last trading day, and trade at the next open. At most one new trade a week and three open trades
+- **Market:** only when the index ETF closes above its 200-day average
+- **Buy:** a Nifty 100 share that closes above its own 200-day average but below its previous 10 closes. If there are several, take the one with the largest gain over 126 trading days
+- **Skip** the trade if the next open is more than 0.5% higher, or at or below the stop
+- **Stop-loss:** three average daily ranges (14 days) below the close
+- **Sell** at the next open after a close above the previous 10 closes, or after 20 trading days
+- **Size and halts:** the limits in [RISK.md](RISK.md), with 30% of the total budget for swing trades
+- **Costs, data and periods:** the same as the other tests
+
+It must beat the ETF in 2015 to 2021 with total budgets of both ₹2,00,000 and ₹10,00,000 before the final test on 2022 to 2026 may be run. If it fails, swing trading stays off and the rule is not adjusted.
+
 ## Step 3: what is still missing
 Kite provides prices, not company accounts. Before building this step we need a reliable source for results and announcements that allows automated use.
 

@@ -33,6 +33,8 @@ pub enum Rule {
     Swing,
     /// The 10 strongest Nifty 100 shares, checked every quarter
     Strongest,
+    /// A short dip in a rising share, at most one new trade a week
+    Dip,
 }
 
 impl Rule {
@@ -40,6 +42,7 @@ impl Rule {
         match self {
             Rule::Swing => "Swing",
             Rule::Strongest => "Strongest 10",
+            Rule::Dip => "Weekly dips",
         }
     }
 }
@@ -225,7 +228,15 @@ pub fn compare(
         to: last,
         rule,
         tested: match rule {
-            Rule::Swing => swing(prices, universe, &calendar, total_budget, start_cash),
+            Rule::Swing | Rule::Dip => swing(
+                rule,
+                prices,
+                universe,
+                index,
+                &calendar,
+                total_budget,
+                start_cash,
+            ),
             Rule::Strongest => strongest(prices, universe, &calendar, start_cash),
         },
         index: hold(index, benchmark, &calendar, start_cash),
@@ -235,8 +246,10 @@ pub fn compare(
 }
 
 fn swing(
+    rule: Rule,
     prices: &PriceMap,
     universe: &Universe,
+    index: &[Bar],
     calendar: &[NaiveDate],
     total_budget: f64,
     start_cash: f64,
@@ -312,11 +325,23 @@ fn swing(
             review_base = value;
         }
         for p in &mut account.held {
-            p.selling |=
-                strategy::should_exit(history(&prices[&p.symbol], day), p.buy_price, p.days_held);
+            let bars = history(&prices[&p.symbol], day);
+            p.selling |= match rule {
+                Rule::Dip => strategy::dip_exit(bars, p.days_held),
+                _ => strategy::should_exit(bars, p.buy_price, p.days_held),
+            };
         }
         if halted_today || today < paused_until {
             continue;
+        }
+        if rule == Rule::Dip {
+            // Decide once a week, on its last trading day.
+            let week_ends = calendar
+                .get(today + 1)
+                .is_some_and(|next| next.iso_week() != day.iso_week());
+            if !week_ends || !strategy::market_rising(history(index, day)) {
+                continue;
+            }
         }
         planned = universe
             .members(day)
@@ -325,10 +350,17 @@ fn swing(
             .filter_map(|s| {
                 let bars = history(prices.get(s)?, day);
                 (bars.last()?.date == day).then_some(())?;
-                Some((s, strategy::entry(bars)?))
+                let entry = match rule {
+                    Rule::Dip => strategy::dip_entry(bars),
+                    _ => strategy::entry(bars),
+                };
+                Some((s, entry?))
             })
             .collect();
         planned.sort_by(|a, b| b.1.strength.total_cmp(&a.1.strength));
+        if rule == Rule::Dip {
+            planned.truncate(1);
+        }
     }
 
     let last = *calendar.last().expect("calendar is not empty");
@@ -567,7 +599,7 @@ impl Comparison {
             rupees(mean(&wins)),
             rupees(mean(&losses)),
         );
-        if self.rule == Rule::Swing {
+        if self.rule != Rule::Strongest {
             let _ = writeln!(s, "Full stops reached: {}", self.tested.full_stops);
         }
         let _ = writeln!(s, "Price data available: {}", percent(self.coverage));
@@ -928,5 +960,55 @@ mod tests {
         // A tenth of 1,000 is 100, and every rising share costs more than that.
         let c = rank(&shares, 500, 400, 1_000.0);
         assert!(c.tested.trades.iter().all(|t| t.symbol == "S00"));
+    }
+
+    fn dips(shares: &[(String, Vec<Bar>)], index: Vec<Bar>, days: usize) -> Comparison {
+        let mut prices: PriceMap = shares.iter().cloned().collect();
+        prices.insert("ETF".into(), index);
+        let names: Vec<&str> = shares.iter().map(|(s, _)| s.as_str()).collect();
+        let u = universe(&names);
+        compare(Rule::Dip, &prices, &u, "ETF", day(250), day(days), 1e6, 3e5).unwrap()
+    }
+
+    #[test]
+    fn dips_buy_once_a_week_and_only_in_a_rising_market() {
+        let shares: Vec<_> = (1..=20)
+            .map(|n| (format!("S{n:02}"), wandering(n, 1_200)))
+            .collect();
+        let c = dips(&shares, rising(0.0005, 1_200), 1_200);
+        assert!(c.tested.trades.len() > 10, "{}", c.tested.trades.len());
+        let mut weeks: Vec<_> = c
+            .tested
+            .trades
+            .iter()
+            .map(|t| t.bought.iso_week())
+            .collect();
+        weeks.sort();
+        let all = weeks.len();
+        weeks.dedup();
+        assert_eq!(weeks.len(), all, "one new trade a week at most");
+        let falling = dips(&shares, rising(-0.0005, 1_200), 1_200);
+        assert!(falling.tested.trades.is_empty());
+    }
+
+    #[test]
+    fn dips_never_see_the_future() {
+        let full: Vec<_> = (1..=20)
+            .map(|n| (format!("S{n:02}"), wandering(n, 1_200)))
+            .collect();
+        let mut changed = full.clone();
+        for (_, bars) in &mut changed {
+            for b in &mut bars[900..] {
+                (b.open, b.high, b.low, b.close) =
+                    (b.open * 3.0, b.high * 3.0, b.low * 3.0, b.close * 3.0);
+            }
+        }
+        let before = |shares: &[(String, Vec<Bar>)]| -> Vec<Trade> {
+            let c = dips(shares, rising(0.0005, 1_200), 1_200);
+            let trades = c.tested.trades.into_iter();
+            trades.filter(|t| t.sold < day(900)).collect()
+        };
+        assert!(before(&full).len() > 5);
+        assert_eq!(before(&full), before(&changed));
     }
 }
