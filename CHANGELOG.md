@@ -12,6 +12,7 @@ What changed in Munshi, newest first. No version has been formally released yet.
 - Daily portfolio summary and Kite login reminder on Telegram
 - Monthly wealth report on Telegram, and `munshi progress`
 - Page about ETF types and trading words, with drawings
+- Savings calculator and the planned AI steps on the landing page
 - `munshi review`, which shows facts about the shares you own
 - Optional budget that grows on each trading day, up to a total you choose
 - Private settings file, created by `munshi init`, so that anyone can run their own copy

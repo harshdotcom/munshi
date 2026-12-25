@@ -4,6 +4,15 @@
 
 Munshi will use Claude as an agent: it researches, chooses what is worth your attention and explains it. Fixed Rust code controls the money, and you make the final decision.
 
+## First job: a teacher for the wealth report
+The lowest-risk use comes first. Each month:
+1. Rust writes the [wealth report](ROADMAP.md) from real holdings
+2. The agent explains it in simple words, and never changes or adds a number
+3. You ask questions about it, or about words such as iNAV
+4. You decide. The agent does not say what to buy, how much, or what will go up
+
+Company checks come later, because they need a reliable source of results.
+
 ## Who does what
 | The agent, by itself | Fixed Rust code | Only you |
 |---|---|---|

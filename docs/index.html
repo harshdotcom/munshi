@@ -23,13 +23,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Patrick+Hand&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="band"><div class="in">
 <nav class="top" aria-label="Main">
 <a class="brand" href="./"><img src="favicon.svg?v=2" alt="" width="34" height="34">Munshi</a>
-<a href="#how">How it works</a><a class="gh" href="#learn">Learn</a><a href="#rust">Rust</a><a href="#open">Open source</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
+<a href="#how">How it works</a><a class="gh" href="#learn">Learn</a><a href="#wealth">Wealth</a><a href="#ai">AI</a><a href="#rust">Rust</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#contact">Contact</a>
 <a class="gh" href="https://github.com/harshdotcom/munshi">GitHub</a>
 </nav>
 <main class="split" id="main">
@@ -75,6 +75,47 @@
 </dl>
 <div class="go"><a class="btn" href="learn.html">Open the full guide</a></div>
 <p class="after">The guide adds examples, risks, tax, how to read a candle, what a stop-loss does and 16 simple definitions. It teaches the words and does not tell you what to buy.</p>
+</div></section>
+
+<section class="band" id="wealth"><div class="in">
+<h2>Build wealth slowly, over your life</h2>
+<p>Wealth usually comes from three plain things: adding money regularly, spreading it widely and giving it time. Munshi is made to help you keep that habit.</p>
+<div class="two calc">
+<form id="calc">
+<label for="monthly">Money you add each month (₹)</label>
+<input id="monthly" type="number" inputmode="numeric" min="100" max="1000000" step="100" value="5000">
+<label for="years">Years you keep going</label>
+<input id="years" type="number" inputmode="numeric" min="1" max="40" step="1" value="20">
+<label for="rate">Growth each year (your guess)</label>
+<select id="rate"><option value="6">6%</option><option value="8">8%</option><option value="10" selected>10%</option><option value="12">12%</option></select>
+</form>
+<div>
+<div id="grow" aria-live="polite"></div>
+<p class="after">An example, not a forecast. Real growth goes up and down and can be negative. Before tax and charges. "Today's money" assumes prices rise 5% a year.</p>
+</div>
+</div>
+<h3>What happened in the past</h3>
+<p class="after">₹5,000 put into NIFTYBEES every month from January 2015 to November 2026 added up to ₹7.15 lakh and grew to about ₹15.5 lakh, or 12.3% a year before tax. It was not smooth: in February 2016 it was worth 15% less than the money put in. We also checked 96 overlapping five-year periods since 2014, and one ended in a loss. The future can be worse.</p>
+<h3>How Munshi helps at each step</h3>
+<ol class="steps five">
+<li><b>First</b><h3>Be ready</h3><p>Keep emergency money outside shares and clear costly loans. This part is yours to do.</p></li>
+<li><b>Every week</b><h3>Buy a little</h3><p>Munshi proposes one broad index ETF, within the budget you set. In practice mode today.</p></li>
+<li><b>When prices fall</b><h3>Stay calm</h3><p>The same small weekly question arrives, whatever the news says.</p></li>
+<li><b>Every month</b><h3>See your growth</h3><p>The wealth report shows money added, real profit and the index ETF beside it.</p></li>
+<li><b>Always</b><h3>Stay spread out</h3><p>It points out any holding above 10% of your money.</p></li>
+</ol>
+</div></section>
+
+<section class="band" id="ai"><div class="in two">
+<div><h2>How AI will help</h2>
+<p><b class="tag">Planned, not built yet.</b> AI will be the teacher, not the boss. Fixed Rust code does the counting, and you make every decision.</p>
+<dl>
+<div><dt>Explain your report</dt><dd>What changed this month and why, in simple words.</dd></div>
+<div><dt>Answer your questions</dt><dd>"What is iNAV?" or "Why is this holding marked too large?"</dd></div>
+<div><dt>Check a tip</dt><dd>List a company's results, debt and risks, with sources, before you decide.</dd></div>
+<div><dt>What it will never do</dt><dd>Place an order, choose an amount, change a limit or promise a profit.</dd></div>
+</dl></div>
+<div><svg class="sketch" role="img" aria-label="A loop: Munshi counts the real numbers, AI explains them in simple words, you ask questions, and you decide. It repeats next month." viewBox="0 0 620 330"><g><path d="M18.4 31.6 L219.5 29.9 L218.8 122.6 L18.2 122.9" stroke="none" stroke-width="0" fill="#d0e2f7"/><path d="M21.3 28.7 C60.4 30.3, 101.7 30.5, 219.3 30.3 M20.8 30.8 C67.7 29.5, 114.8 29.3, 219.7 30.3 M220.9 30.8 C220.9 67.6, 220.5 104.2, 219.3 120.4 M219.3 29.2 C220.2 63, 219.4 95.1, 220.5 121.9 M219.6 123.5 C144.9 125.3, 72.4 123.5, 20.2 121.6 M219.7 122.4 C152.1 121.5, 86.7 120.6, 20.3 122.4 M20.1 122.9 C21.9 88.5, 18.8 58.7, 18.5 28.7 M20.4 123 C18.8 104.3, 18.3 85, 20.8 30.9" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="120" y="70" font-size="25" fill="#1e1e1e" text-anchor="middle">Munshi counts</text><text x="120" y="98" font-size="19" fill="#444" text-anchor="middle">real numbers, in Rust</text><g><path d="M398.8 29.1 L598.5 29.7 L601 122.8 L401.1 122.4" stroke="none" stroke-width="0" fill="#ffec99"/><path d="M400.3 31.4 C438.4 31, 479.4 32.1, 600.4 28.8 M399.3 30.2 C451.5 30.4, 502.5 29.6, 600 30 M600.4 31 C598.7 50.1, 599 67, 598.7 121.6 M600.6 29.4 C600.6 51, 600.9 69.9, 599.9 121.2 M598.8 121.5 C520.9 123.3, 446.4 124.6, 400 123 M599.7 121.3 C537.8 122.8, 476.1 123.5, 400.2 121.6 M401.4 120.6 C401.4 99.4, 400.6 77.7, 401.1 29.5 M399.6 123 C399.3 87.6, 399.4 55, 400.3 30.9" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="500" y="70" font-size="25" fill="#1e1e1e" text-anchor="middle">AI explains</text><text x="500" y="98" font-size="19" fill="#444" text-anchor="middle">in simple words</text><g><path d="M399.2 210.5 L601.6 209.5 L599.3 303 L400 301.9" stroke="none" stroke-width="0" fill="#fff"/><path d="M399.2 210.5 C439.9 208.1, 480.7 210.2, 601.5 211 M399.6 209.5 C455.3 211.2, 510.2 210, 600.4 209.8 M600 211.3 C598.3 230.9, 599.3 250.5, 598.1 302.7 M599.9 209.6 C599.2 237.4, 600.5 263.6, 599.3 302.6 M601.5 303.1 C560.5 304.9, 516.8 302.1, 399.9 300.9 M599.8 302.1 C543.4 300.6, 485.6 301, 400.2 302.5 M398.6 302.3 C400.9 271.9, 402.4 239.9, 399.7 210.3 M400.8 303 C399.9 271.2, 400.5 241.8, 399.7 210.8" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="500" y="250" font-size="25" fill="#1e1e1e" text-anchor="middle">You ask</text><text x="500" y="278" font-size="19" fill="#444" text-anchor="middle">and understand</text><g><path d="M19.6 211.9 L220.6 209.4 L221.6 303.3 L19 301.5" stroke="none" stroke-width="0" fill="#b2f2bb"/><path d="M18.2 209.5 C61.4 208.7, 98.4 211.9, 219 209.5 M19.9 210.6 C79 212.1, 139.8 212.1, 220.8 209.6 M219.5 211.5 C221.9 231.8, 219.6 254.1, 221.5 303.8 M219.2 209.8 C219.8 243.9, 220.2 275.2, 220.7 301.9 M220.7 301.1 C176.5 302.9, 130.8 303.2, 19.7 302.3 M219.8 302.9 C167.2 303.7, 115 303.9, 20.1 301.6 M19.9 300.1 C20.4 282.8, 20.2 262.9, 18.3 211.1 M20.1 303 C20.5 274.9, 19.6 248.5, 19.2 210.8" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="120" y="250" font-size="25" fill="#1e1e1e" text-anchor="middle">You decide</text><text x="120" y="278" font-size="19" fill="#444" text-anchor="middle">approve or reject</text><g><path d="M228.6 74.9 C259.9 78.1, 292.5 75.7, 390.1 77.3 M228.2 76 C280.3 75.6, 331.3 75.2, 389.5 75.5" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M389.9 76.5 C388 77.5, 385.8 78, 379 82.3 M390.2 75.8 C386.1 78.1, 382.3 80.5, 378.5 81.9" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M389.5 76.1 C387.3 74.6, 384.9 73, 378.1 69.3 M390.3 76.2 C385.7 73.6, 381.5 71.5, 378.6 70" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="309" y="62" font-size="20" fill="#1e1e1e" text-anchor="middle">monthly report</text><g><path d="M501 129.5 C500.2 143.7, 500 158, 499.8 202.7 M499.5 129.8 C501.1 157.4, 500.8 184.9, 500.4 202.4" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M500.1 201.5 C499.4 199.1, 497.9 197.1, 494.1 190.4 M499.9 201.7 C498.9 199.5, 497.3 197.5, 494.1 190.7" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M499.7 202.4 C501.1 200.2, 502.1 197.3, 505.6 191.2 M500 202.1 C501.3 199.2, 503 196.8, 506 190.6" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M390.6 256.2 C360.5 256.6, 327.3 256.1, 229.5 256.2 M392.3 255.7 C351.2 254.3, 311.4 254.3, 229.9 255.9" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M230.3 255.7 C231.9 254.7, 235.1 253.5, 241.6 249.3 M230.2 256.3 C233.3 254.6, 236.4 252.7, 241.5 249.6" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M229.9 255.4 C232.5 256.8, 234.3 258.5, 242 262.6 M229.7 256 C233.4 258.1, 236.7 259.5, 241.6 262" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M119 202.8 C119.3 188.9, 120.9 173.5, 119.3 129.6 M119.6 201.5 C119.9 179.9, 119.6 157.6, 119.3 129.3" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M120.5 130 C121.2 132.7, 123.1 134.8, 126.3 142 M119.9 130.2 C122.4 133.9, 124.2 137.6, 126.1 141.7" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><g><path d="M120.1 129.7 C119.3 132.4, 117.3 134.9, 114.2 141.5 M120 130 C117.9 134.1, 115.3 137.9, 113.7 141.6" stroke="#1e1e1e" stroke-width="2" fill="none"/></g><text x="134" y="172" font-size="20" fill="#1e1e1e" text-anchor="start">next month</text></svg></div>
 </div></section>
 
 <section class="band" id="telegram"><div class="in split">
@@ -158,7 +199,7 @@ enum Read&lt;'a&gt; {
 <li>Monthly wealth report<span>Built</span></li>
 <li>Tests on past prices<span>Done</span></li>
 <li class="now">Practice purchases with approval<span>Being tried now</span></li>
-<li>AI agent that checks a company's results, debt and news<span>Planned</span></li>
+<li>AI that explains your report and checks a company<span>Planned</span></li>
 <li>Small real orders, each approved by you<span>Planned</span></li>
 </ul></div>
 </div></section>
@@ -223,6 +264,14 @@ $('bars').innerHTML=[
 ].map(([h,p,n,v,e=12.1])=>`<div class="test"><div><h3>${h}</h3><p>${p}</p></div><div>
 <div class="bar"><span>${n}</span><div style="--v:${v}">${v}%</div></div>
 <div class="bar etf"><span>Index ETF</span><div style="--v:${e}">${e}%</div></div></div></div>`).join('');
+
+const money=v=>'₹'+(v>=1e7?(v/1e7).toFixed(2)+' crore':v>=1e5?(v/1e5).toFixed(1)+' lakh':Math.round(v).toLocaleString('en-IN'));
+const grow=()=>{
+const m=+$('monthly').value,y=+$('years').value,g=+$('rate').value/100;
+if(!$('calc').checkValidity()||!m||!y){$('grow').textContent='Enter ₹100 to ₹10,00,000 a month, in steps of ₹100, and 1 to 40 years.';return}
+const i=(1+g)**(1/12)-1,put=m*12*y,end=m*((1+i)**(12*y)-1)/i,now=end/1.05**y,top=Math.max(put,end);
+$('grow').innerHTML=[['You put in',put,''],['It could become',end,' etf'],["In today's money",now,' soft']].map(([n,v,c])=>`<div class="sum${c}"><span>${n}</span><b>${money(v)}</b><i style="width:${v/top*100}%"></i></div>`).join('')};
+$('calc').oninput=grow;$('calc').onsubmit=e=>e.preventDefault();grow();
 
 const msg=$('msg'),first=msg.innerHTML,title=msg.querySelector('p').outerHTML;
 const show=(html,done)=>{msg.innerHTML=html;$('yes').hidden=$('no').hidden=done;$('again').hidden=!done;$(done?'again':'yes').focus({preventScroll:true})};
