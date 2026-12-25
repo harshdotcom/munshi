@@ -60,6 +60,7 @@ One known data problem does not change this. The test held Vedanta during its de
 |---|---|---|
 | Swing breakouts | [Failed](BACKTEST.md) | Not run |
 | 10 strongest, quarterly | Passed narrowly | **Failed** |
+| Weekly dips | Failed | Not run |
 
 The 2022 to 2026 period is now less useful as a surprise, because we have seen how shares behaved in it. A further method would also need a long practice period before anyone relies on it.
 
@@ -75,6 +76,17 @@ Fixed before the first run, to match a routine one person can manage:
 - **Costs, data and periods:** the same as the other tests
 
 It must beat the ETF in 2015 to 2021 with total budgets of both ₹2,00,000 and ₹10,00,000 before the final test on 2022 to 2026 may be run. If it fails, swing trading stays off and the rule is not adjusted.
+
+**Result: it failed.** Run on 25 December 2026, after the rule was committed. A separate Python program gave the same final value, charges and number of trades.
+
+| 2015 to 2021 | Dips, ₹2,00,000 budget | Dips, ₹10,00,000 budget | Index ETF |
+|---|---|---|---|
+| Return per year, after costs | -5.0% | -4.0% | 12.1% |
+| Worst fall | 38.1% | 35.1% | 36.3% |
+| Trades | 163 | 165 | 1 |
+| Trades that made money | 55.2% | 56.4% | |
+
+More than half of the trades made money, but the average loss was almost twice the average win. Winning often is not the same as making money. The final period was not used.
 
 ## Step 3: what is still missing
 Kite provides prices, not company accounts. Before building this step we need a reliable source for results and announcements that allows automated use.

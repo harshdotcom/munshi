@@ -36,7 +36,7 @@ The budget counts days on which the NIFTY 50 traded, so holidays need no calenda
 
 Phase 2: `prices`, `universe`, `charges`, `strategy`, `risk` and `backtest`. See [BACKTEST.md](BACKTEST.md).
 
-Phase 3: `weekly`, `proposals`, `review` and the Telegram buttons. Purchases are simulated, and no code can send a real order.
+Phase 3: `weekly`, `proposals`, `review` and the Telegram buttons. `progress` saves daily holdings for the wealth report. Purchases are simulated, and no code can send a real order.
 
 Modules below that are not named here are planned.
 

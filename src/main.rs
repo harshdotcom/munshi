@@ -8,7 +8,7 @@ use munshi::{
     ledger::Ledger,
     paths,
     prices::{self, Prices},
-    report, review, schedule, secrets,
+    progress, report, review, schedule, secrets,
     telegram::{self, Bot, Owner},
     universe::Universe,
     weekly::{self, Messenger},
@@ -45,6 +45,8 @@ enum Cmd {
     Resume,
     /// Show facts about the shares you own
     Review,
+    /// Show how your shares have grown, next to the index ETF
+    Progress,
     /// Manage your daily budget
     #[command(subcommand)]
     Budget(BudgetCmd),
@@ -135,6 +137,13 @@ fn main() -> Result<()> {
         }
         Cmd::Review => {
             println!("{}", review::run(&kite, last_finished_day())?);
+            Ok(())
+        }
+        Cmd::Progress => {
+            println!(
+                "{}",
+                progress::run(&kite, &mut ledger()?, report::now_ist())?
+            );
             Ok(())
         }
         Cmd::Remind => match kite.check_session().inspect(|()| read_inbox()) {
@@ -335,7 +344,12 @@ fn summary(kite: &Kite, config: &Config, send: bool) -> Result<()> {
     match result {
         Ok(text) => {
             println!("{text}");
-            if send { notify(&text) } else { Ok(()) }
+            if send {
+                notify(&text)?;
+                monthly_report(kite)
+            } else {
+                Ok(())
+            }
         }
         Err(e) => {
             // A scheduled run must never fail silently.
@@ -350,6 +364,23 @@ fn summary(kite: &Kite, config: &Config, send: bool) -> Result<()> {
             Err(e)
         }
     }
+}
+
+/// Saves the day's holdings, and sends the wealth report once a month.
+fn monthly_report(kite: &Kite) -> Result<()> {
+    let now = report::now_ist();
+    let send = || -> Result<()> {
+        let mut ledger = ledger()?;
+        if let Some(text) = progress::monthly(kite, &mut ledger, now)? {
+            notify(&text)?;
+            progress::mark_sent(&ledger, now)?;
+        }
+        Ok(())
+    };
+    send().or_else(|e| {
+        notify(&format!("The wealth report could not be updated: {e:#}"))?;
+        Err(e)
+    })
 }
 
 fn linked_bot() -> Result<Owner> {

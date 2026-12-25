@@ -31,7 +31,7 @@ impl Ledger {
             .with_context(|| format!("cannot open the ledger at {}", path.display()))?;
         db.busy_timeout(Duration::from_secs(5))?;
         let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 2 {
+        if version > 3 {
             bail!("the ledger is version {version}, which is newer than this program");
         }
         if version < 1 {
@@ -72,6 +72,23 @@ impl Ledger {
                      charges INTEGER NOT NULL CHECK (charges >= 0),
                      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) STRICT;
                  PRAGMA user_version = 2;
+                 COMMIT;",
+            )?;
+        }
+        if version < 3 {
+            db.execute_batch(
+                "BEGIN IMMEDIATE;
+                 CREATE TABLE IF NOT EXISTS snapshots (
+                     day TEXT PRIMARY KEY,
+                     index_price REAL NOT NULL CHECK (index_price > 0)) STRICT;
+                 CREATE TABLE IF NOT EXISTS snapshot_shares (
+                     day TEXT NOT NULL REFERENCES snapshots (day),
+                     symbol TEXT NOT NULL,
+                     quantity INTEGER NOT NULL CHECK (quantity > 0),
+                     price REAL NOT NULL CHECK (price > 0),
+                     cost REAL NOT NULL,
+                     PRIMARY KEY (day, symbol)) STRICT;
+                 PRAGMA user_version = 3;
                  COMMIT;",
             )?;
         }

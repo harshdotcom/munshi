@@ -6,7 +6,7 @@ use munshi::{
     kite::{Kite, KiteError},
     ledger::Ledger,
     prices::Prices,
-    report,
+    progress, report,
     telegram::Bot,
 };
 use std::{
@@ -237,4 +237,36 @@ esac"#,
     prices.save("INFY", &bars, day(28)).unwrap();
     prices.save("INFY", &bars, day(28)).unwrap();
     assert_eq!(prices.load().unwrap()["INFY"], bars);
+}
+
+#[test]
+fn wealth_report_is_sent_once_a_month() {
+    let (_dir, kite) = fake(
+        r#"case "$*" in
+  "--json market quote NSE:NIFTYBEES") echo '{"NSE:NIFTYBEES":{"last_price":270.5,"last_trade_time":"2026-12-28 15:29:59"}}' ;;
+  "--json portfolio holdings") echo '[{"tradingsymbol":"AAA","instrument_token":1,"average_price":90,"last_price":100,"quantity":10,"t1_quantity":0,"collateral_quantity":0,"mtf":null}]' ;;
+  *) echo "unexpected: $*" >&2; exit 2 ;;
+esac"#,
+    );
+    let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
+    let text = progress::run(&kite, &mut ledger, now()).unwrap();
+    assert!(text.contains("Your shares: ₹1,000.00"), "{text}");
+    assert!(text.contains("starting point"), "{text}");
+    // The first month has nothing to compare with.
+    assert!(
+        progress::monthly(&kite, &mut ledger, now())
+            .unwrap()
+            .is_none()
+    );
+    let january = "2027-01-01T16:15:00+05:30".parse().unwrap();
+    let text = progress::monthly(&kite, &mut ledger, january)
+        .unwrap()
+        .unwrap();
+    assert!(text.contains("Since 28 Dec 2026"), "{text}");
+    progress::mark_sent(&ledger, january).unwrap();
+    assert!(
+        progress::monthly(&kite, &mut ledger, january)
+            .unwrap()
+            .is_none()
+    );
 }

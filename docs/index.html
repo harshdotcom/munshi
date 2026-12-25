@@ -23,102 +23,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Patrick+Hand&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--blue:#387ed1;--link:#2b69b5;--ink:#424242;--dark:#222;--soft:#666;--rule:#e1e1e1;--tint:#fbfbfb}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 Inter,sans-serif;overflow-x:clip}
-.in{max-width:1040px;margin:auto}
-.band{padding:0 max(5vw,18px)}
-section.band .in{border-top:1px solid var(--rule);padding-block:clamp(52px,7vw,88px)}
-h1,h2,h3,p,ol,ul,dl,dd{margin:0}
-h1,h2,h3{font-family:"Source Serif 4",serif;font-weight:600;letter-spacing:0;color:var(--dark);text-wrap:balance}
-h1{font-size:2.3rem;line-height:3rem}
-h2{font-size:1.7rem;line-height:2.1rem}
-h3{font-size:1.25rem;line-height:1.6rem}
-h2+p{margin-top:12px;max-width:62ch;color:var(--soft)}
-a{color:var(--link);text-underline-offset:.2em}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
-
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding-block:18px}
-.top a{color:var(--ink);text-decoration:none;min-height:44px;display:flex;align-items:center;font-weight:500}
-.top a:hover{color:var(--link)}
-.top .brand{margin-right:auto;font-size:21px;font-weight:600;gap:10px;color:var(--dark)}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(36px,6vw,88px);align-items:center;padding-block:clamp(28px,5vw,64px) clamp(52px,7vw,88px)}
-.lead{font-size:18px;line-height:1.6;margin-top:16px;max-width:42ch;color:var(--soft)}
-.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--blue);color:#fff}
-.btn.b{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #bbb}
-.btn:hover{filter:brightness(.94)}
-.note{margin-top:24px;font-size:16px;color:var(--soft);max-width:46ch}
-
-.sketch{display:block;width:100%;height:auto;font-family:"Patrick Hand",cursive}
-.rust{background:#eef4fc;padding:clamp(52px,7vw,88px) max(5vw,18px)}
-.rust dl div{border-color:#cfdff3}.rust pre{font-size:13px;background:#fff;border-color:#cfdff3}
-.rust+section.band .in{border-top:0}
-.chat{max-width:380px;margin-left:auto;background:var(--tint);border:1px solid var(--rule);border-radius:18px;overflow:hidden;font-size:15px;line-height:1.5}
-.chat header{background:#fff;border-bottom:1px solid var(--rule);padding:11px 16px;font-weight:600;display:flex;gap:10px;align-items:center}
-.msg{margin:14px 14px 8px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:13px 14px 9px;min-height:252px}
-.msg p+p{margin-top:10px}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px 14px}
-button{font:600 16px/1 Inter,sans-serif;min-height:46px;border:1px solid #bbb;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:0 18px}
-button:hover{border-color:var(--blue);color:var(--link)}
-.keys button[hidden]{display:none}.keys .wide{grid-column:1/-1}
-.cap{max-width:380px;margin:12px 0 0 auto;font-size:15px;color:var(--soft)}
-
-.steps{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
-.steps b{display:block;font-weight:600;color:var(--link)}
-.steps p{margin-top:6px;color:var(--soft);font-size:16px}
-
-.tests{margin-top:36px;display:grid;gap:30px}
-.test{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px 48px;align-items:center}
-.test p{color:var(--soft);font-size:16px}
-.bar{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:12px;margin:5px 0;font-size:16px}
-.bar div{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;line-height:1}
-.bar div::before{content:"";flex:none;height:22px;width:calc(var(--v)*5.4%);min-width:4px;background:#ccc;border-radius:0 3px 3px 0}
-.bar.etf div::before{background:var(--blue)}
-
-.fine{margin-top:32px;font-size:16px;color:var(--soft);max-width:75ch}
-
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,6vw,80px)}
-dl,.path{margin-top:22px}
-dl div{border-top:1px solid var(--rule);padding:13px 0}
-dt{font-weight:600}dd{color:var(--soft);font-size:16px}
-.path{list-style:none;padding:0}
-.path li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;border-top:1px solid var(--rule);padding:13px 0}
-.path span{color:var(--soft)}
-.path .now span{color:var(--link);font-weight:600}
-.need{padding-left:20px;margin-top:20px}.need li{padding:4px 0}
-
-pre{margin:0 0 14px;background:var(--tint);border:1px solid var(--rule);border-radius:10px;padding:20px 22px;overflow-x:auto;font:14px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
-.after{margin-top:16px;color:var(--soft);font-size:16px}
-footer{font-size:16px}
-footer .in{border-top:1px solid var(--rule);padding-block:32px 44px;display:flex;flex-wrap:wrap;gap:12px 48px;justify-content:space-between}
-footer p{max-width:56ch;color:var(--soft)}
-footer nav{display:flex;flex-wrap:wrap;gap:0 24px}
-footer nav a{min-height:44px;display:flex;align-items:center}
-
-@media(max-width:900px){
-.split,.two{grid-template-columns:minmax(0,1fr)}
-.chat,.cap{margin-left:0}
-.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:560px){
-h1{font-size:1.8rem;line-height:2.2rem}
-.top a:not(.brand):not(.gh){display:none}
-.steps,.test{grid-template-columns:minmax(0,1fr)}
-.bar{grid-template-columns:6.4em minmax(0,1fr)}
-.bar div::before{width:calc(var(--v)*4.8%)}
-pre{font-size:13px;padding:16px}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="style.css?v=1">
 </head>
 <body>
 <div class="band"><div class="in">
 <nav class="top" aria-label="Main">
 <a class="brand" href="./"><img src="favicon.svg?v=2" alt="" width="34" height="34">Munshi</a>
-<a href="#how">How it works</a><a href="#rust">Rust</a><a href="#open">Open source</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
+<a href="#how">How it works</a><a href="learn.html">Learn</a><a href="#rust">Rust</a><a href="#open">Open source</a><a href="#tests">Test results</a><a href="#setup">Set up</a><a href="#changelog">Changelog</a><a href="#contact">Contact</a>
 <a class="gh" href="https://github.com/harshdotcom/munshi">GitHub</a>
 </nav>
 <main class="split" id="main">
@@ -141,6 +52,12 @@ pre{font-size:13px;padding:16px}
 <li><b>Within 30 minutes</b><h3>Approve or reject</h3><p>After you approve, Munshi checks the price and budget again. If the price rose too far, it buys nothing.</p></li>
 <li><b>16:15, weekdays</b><h3>See the day's summary</h3><p>Holdings, profit and loss, and pending orders arrive on Telegram.</p></li>
 </ol>
+</div></section>
+
+<section class="band" id="learn"><div class="in">
+<h2>New to ETFs?</h2>
+<p>Learn what an ETF is, the main types you can buy in India, and the words Munshi uses. Short definitions, with drawings.</p>
+<div class="go"><a class="btn" href="learn.html">Start learning</a></div>
 </div></section>
 
 <section class="band" id="telegram"><div class="in split">
@@ -168,7 +85,7 @@ pre{font-size:13px;padding:16px}
 <div><dt>One program to install</dt><dd>A single command, <code>munshi</code>, does every job. There is no server to look after.</dd></div>
 <div><dt>Mistakes caught early</dt><dd>The compiler checks types and memory use before the program runs, and unsafe code is forbidden in Munshi's own code.</dd></div>
 <div><dt>Read-only by design</dt><dd>The Kite commands are a fixed list in the code. None of them can place an order.</dd></div>
-<div><dt>58 automated tests</dt><dd>They use a fake Kite program and a fake Telegram server, so they need no account.</dd></div>
+<div><dt>67 automated tests</dt><dd>They use a fake Kite program and a fake Telegram server, so they need no account.</dd></div>
 </dl></div>
 <div><pre tabindex="0" aria-label="Rust code from Munshi"><code>/// Every command this program can run. All are reads.
 enum Read&lt;'a&gt; {
@@ -205,10 +122,10 @@ enum Read&lt;'a&gt; {
 </div></section>
 
 <section class="band" id="tests"><div class="in">
-<h2>We tested two ways to pick shares. Neither held up.</h2>
+<h2>We tested three ways to pick shares. None held up.</h2>
 <p>Each rule was compared with simply holding an index ETF, NIFTYBEES, on past Nifty 100 prices. Figures are returns per year after trading charges.</p>
 <div class="tests" id="bars"></div>
-<p class="fine">So Munshi proposes only the index ETF. The third test covers years the rule had never seen, and the rule was fixed before it ran. The tests used different account sizes. Results are before tax, dividends from the shares are not counted, and past returns do not predict future ones. See the full <a href="https://github.com/harshdotcom/munshi/blob/main/docs/BACKTEST.md">swing test</a> and <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RESEARCH.md">strongest 10 test</a>.</p>
+<p class="fine">So Munshi proposes only the index ETF. The last test covers years the rule had never seen, and every rule was fixed before it ran. The tests used different account sizes. Results are before tax, dividends from the shares are not counted, and past returns do not predict future ones. See the full <a href="https://github.com/harshdotcom/munshi/blob/main/docs/BACKTEST.md">swing test</a> and <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RESEARCH.md">other two tests</a>.</p>
 </div></section>
 
 <section class="band"><div class="in two">
@@ -221,6 +138,7 @@ enum Read&lt;'a&gt; {
 <div><h2>Where it stands</h2>
 <ul class="path">
 <li>Read-only summary, budget and reminders<span>Built</span></li>
+<li>Monthly wealth report<span>Built</span></li>
 <li>Tests on past prices<span>Done</span></li>
 <li class="now">Practice purchases with approval<span>Being tried now</span></li>
 <li>AI agent that checks a company's results, debt and news<span>Planned</span></li>
@@ -254,8 +172,8 @@ munshi init</code></pre>
 <h2>Changelog</h2>
 <p>Version 0.1.0 is in development. Latest changes: 25 December 2026.</p>
 <dl>
-<div><dt>Added</dt><dd>Weekly practice proposals, a daily summary, a review of the shares you own, private settings, this page and the MIT licence.</dd></div>
-<div><dt>Tested and not used</dt><dd>Swing trades and the 10 strongest shares, because neither held up against the index ETF.</dd></div>
+<div><dt>Added</dt><dd>Weekly practice proposals, a daily summary, a monthly wealth report, a page about ETFs, a review of the shares you own, private settings, this page and the MIT licence.</dd></div>
+<div><dt>Tested and not used</dt><dd>Swing trades, weekly dips and the 10 strongest shares, because none held up against the index ETF.</dd></div>
 <div><dt>Fixed</dt><dd>Price downloads no longer stop when Kite repeats a day or sends a day with no price.</dd></div>
 </dl>
 <p class="after"><a href="https://github.com/harshdotcom/munshi/blob/main/CHANGELOG.md">Read the full changelog</a></p>
@@ -282,6 +200,7 @@ munshi init</code></pre>
 const $=id=>document.getElementById(id);
 $('bars').innerHTML=[
 ['Swing trades, 2015 to 2021','Buy breakouts, with a stop-loss. Failed.','Swing',0.4],
+['Weekly dips, 2015 to 2021','Buy a short fall in a rising share, once a week at most. Failed.','Weekly dips',-5],
 ['Strongest 10, 2015 to 2021','Hold the 10 strongest shares, checked every quarter. A narrow win.','Strongest 10',13.8],
 ['Strongest 10, 2022 to 2026','The same rule on years it had never seen. Failed.','Strongest 10',7.1,9.3],
 ].map(([h,p,n,v,e=12.1])=>`<div class="test"><div><h3>${h}</h3><p>${p}</p></div><div>

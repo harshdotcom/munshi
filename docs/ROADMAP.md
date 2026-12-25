@@ -2,22 +2,25 @@
 
 Each phase starts only after you say so and the previous one has passed.
 
+Munshi is a tool for your own money. Regular investing in an index ETF is the main plan. Swing trading is an experiment that stays off until a rule passes its tests.
+
 | Phase | Build | Pass condition |
 |---|---|---|
-| **0. Idea** (written) | These documents | You accept [RISK.md](RISK.md) |
-| **1. Read-only** (done, final check against the Kite app) | Kite wrapper, budget ledger, Telegram daily summary | Matches the Kite app for 5 trading days |
-| **2. Backtest** (done: the swing rule failed) | [Swing rule on past prices](BACKTEST.md); the long-term part is the index ETF it must beat | Swing beats a Nifty index ETF after costs, on data not used to tune it |
-| **3. Practice** (built, now being tried out) | Weekly ETF proposal, approval on Telegram, simulated purchase | 8 weeks with no duplicate orders or limit breaches |
-| **4. Small live** | Real orders capped at 20% of the total budget, long-term first | 4 clean weeks |
-| **5. Full use** | The full budget, then WhatsApp | Monthly review |
+| **1. Read-only** (done) | Daily summary, budget and reminder | Matches the Kite app for 5 trading days |
+| **2. Backtests** (three rules tested, none passed) | [Swing](BACKTEST.md), [strongest 10 and weekly dips](RESEARCH.md) | Beats the index ETF after costs in both test periods |
+| **3. ETF practice** (now being tried out) | Weekly proposal, approval on Telegram, simulated purchase | 8 weeks with no duplicate orders or limit breaches |
+| **4. Wealth report** (built) | Money added, profit and growth next to the index ETF, once a month | Matches the Kite app |
+| **5. Real ETF purchases** | You place the order in the Kite app; Munshi checks that it went through | 4 clean weeks, starting with at most 20% of the total budget |
+| **6. Swing practice** (only if a rule passes phase 2) | At most one proposal a week, with stop-loss tracking | 6 months, still ahead of the ETF |
+| **7. Orders placed by Munshi** (optional) | One order after each approval | Zerodha's written answer, and every test listed below |
 
 [Stock research](RESEARCH.md) and [the agent](AGENT.md) are built alongside Phase 3. They do not hold up the ETF purchases.
 
-## Before Phase 4
+## Before Phase 7
 Every item marked "blocks live orders" in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) must be closed, including Zerodha's written answer.
 
-## The backtest failed
-The [result](BACKTEST.md) was far behind the index ETF. Phase 3 therefore covers the long-term part only. Swing trading can return only if a different rule passes the same test.
+## No swing rule has passed
+All [three results](RESEARCH.md#attempts-so-far) are recorded. Swing trading can return only if a different rule passes the same tests.
 
 Do not keep adjusting the rule until it passes, because that usually fits the past and fails in future.
 

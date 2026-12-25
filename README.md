@@ -4,26 +4,30 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. Both share-picking rules tested so far failed to beat the index ETF ([swing](docs/BACKTEST.md), [strongest 10](docs/RESEARCH.md)), so Munshi proposes only the ETF. The AI agent is not built yet.
+> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. None of the three share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10 and weekly dips](docs/RESEARCH.md)), so Munshi proposes only the ETF. The AI agent is not built yet.
 
 ## What works today
 - **Weekly proposal** on Telegram with Approve and Reject buttons, followed by a simulated purchase
+- **Wealth report** once a month on Telegram: money added, profit, growth next to the index ETF, and holdings that are too large
 - **Holdings review:** size, profit and price trend of each share you own, next to the index
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
-- **Backtests:** test two rules on past Nifty 100 prices, with charges, against holding an index ETF
+- **Backtests:** test three rules on past Nifty 100 prices, with charges, against holding an index ETF
 - **No real orders by design:** the code can run only a fixed list of Kite read commands
 
 ## What is planned
 | Phase | What it adds |
 |---|---|
 | 1. Read-only | Daily summary, budget and reminder (done) |
-| 2. Backtest | Swing rule tested on past prices (done; the rule failed) |
-| 3. Practice | Weekly ETF proposals, Telegram approvals and simulated orders (built, now being tried out) |
-| Alongside | [Stock research](docs/RESEARCH.md) and the AI agent |
-| 4. Small live | Real orders, each approved by you, with a small cap |
-| 5. Full use | Your full budget, then WhatsApp |
+| 2. Backtests | Three share-picking rules tested on past prices (none passed) |
+| 3. ETF practice | Weekly ETF proposals, Telegram approvals and simulated orders (now being tried out) |
+| 4. Wealth report | Monthly growth next to the index ETF (built) |
+| 5. Real ETF purchases | You place the order in the Kite app, and Munshi checks it |
+| 6. Swing practice | Only if a rule passes its tests |
+| 7. Orders placed by Munshi | Optional, and only with Zerodha's written answer |
+
+[Stock research](docs/RESEARCH.md) and the AI agent are built alongside.
 
 Each phase has a pass condition in the [roadmap](docs/ROADMAP.md).
 
@@ -72,10 +76,12 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi propose` | Sends this week's proposal and waits up to 30 minutes for your answer |
 | `munshi pause`, `munshi resume` | Stops or restarts proposals |
 | `munshi review` | Shows facts about the shares you own |
+| `munshi progress` | Saves your holdings and shows growth since the first report |
 | `munshi remind` | Sends a reminder if Kite needs a login |
 | `munshi prices download` | Saves daily prices since 2014 for the backtest |
 | `munshi backtest` | Tests the swing rule; see [Backtest](docs/BACKTEST.md) |
 | `munshi backtest --rule strongest` | Tests the 10 strongest shares; see [Stock research](docs/RESEARCH.md) |
+| `munshi backtest --rule dip` | Tests weekly dips; see [Stock research](docs/RESEARCH.md) |
 | `munshi schedule remove` | Stops the weekday jobs |
 
 ## Privacy and security
@@ -104,6 +110,7 @@ Everything that runs day to day is Rust. Python is reserved for research and cha
 - [Backtest](docs/BACKTEST.md): how the swing rule is tested
 - [Architecture](docs/ARCHITECTURE.md): how it is built
 - [Roadmap](docs/ROADMAP.md): phases and pass conditions
+- [Learn about ETFs](https://harshdotcom.github.io/munshi/learn.html): types and simple definitions, with drawings
 - [Changelog](CHANGELOG.md): what changed
 - [Open questions](docs/OPEN_QUESTIONS.md): what must be settled before real orders
 - [Message to Zerodha](docs/ZERODHA_MESSAGE.md): asks whether a script may place orders
@@ -120,4 +127,4 @@ Munshi is open source under the [MIT licence](LICENSE). You can use, change and 
 Built by Harsh Jha: [LinkedIn](https://www.linkedin.com/in/harshjha-iiti/), [GitHub](https://github.com/harshdotcom). Project page: [harshdotcom.github.io/munshi](https://harshdotcom.github.io/munshi/).
 
 ## Disclaimer
-This is a personal project. It is not affiliated with or endorsed by Zerodha, and it is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.
+This is a personal tool for managing your own money. Do not use it to give stock tips to others; in India that can need SEBI registration. It is not affiliated with or endorsed by Zerodha, and it is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.

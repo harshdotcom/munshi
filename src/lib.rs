@@ -7,6 +7,7 @@ pub mod ledger;
 
 pub mod paths;
 pub mod prices;
+pub mod progress;
 pub mod proposals;
 pub mod report;
 pub mod review;
