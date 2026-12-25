@@ -2,12 +2,12 @@
 
 Nobody can reliably know in advance which shares will do well. This workflow aims for something achievable: avoid weak decisions, and use a method only after it has beaten the index ETF on past data.
 
-**Until a method passes step 2, Munshi suggests only the index ETF.**
+**No method has passed step 2, so Munshi suggests only the index ETF.**
 
 | Step | What happens | Status |
 |---|---|---|
 | 1. Check what you own | `munshi review` shows size, profit and price trend for each holding, next to the index | Built |
-| 2. Test a ranking method | Rank the Nifty 100 by a fixed rule, hold the top shares, and compare with the ETF | Passed the first period narrowly; final test not run |
+| 2. Test a ranking method | Rank the Nifty 100 by a fixed rule, hold the top shares, and compare with the ETF | Done: the first method failed its final test |
 | 3. Check the company | The [agent](AGENT.md) reads results, debt and announcements, and lists the risks with sources | Planned |
 | 4. Shortlist | A few names, each with reasons for and against. You decide | Planned |
 | 5. Practice | Simulated purchases, compared with the ETF for at least six months | Planned |
@@ -42,13 +42,26 @@ Run on 25 December 2026, after the rule was committed. A separate program writte
 - **Dividends** from the ten shares are not counted, which understates them somewhat.
 - **Missing companies:** 3.4% of member days have no prices, which may flatter the result.
 
-Nothing may change in the rule before the final test on 2022 to 2026. To run it, once: `munshi backtest --rule strongest --final`.
+### Final test, January 2022 to November 2026
+Run once on 25 December 2026 with the rule unchanged, using a ₹50,000 test amount. The separate Python program gave the same final value and number of trades.
+
+| | Top 10 | Index ETF |
+|---|---|---|
+| Return per year, after charges | 7.1% | 9.3% |
+| Worst fall | 36.6% | 15.7% |
+| Trades | 106 | 1 |
+
+**It failed, so Munshi will not use it.** It earned less than the ETF and fell more than twice as far.
+
+One known data problem does not change this. The test held Vedanta during its demerger on 30 April 2026, and Kite's old prices are only partly adjusted for it. Removing that whole overnight drop would add about ₹2,080, while the gap to the ETF was ₹7,427.
 
 ### Attempts so far
 | Rule | 2015 to 2021 | Final test |
 |---|---|---|
 | Swing breakouts | [Failed](BACKTEST.md) | Not run |
-| 10 strongest, quarterly | Passed narrowly | Not run |
+| 10 strongest, quarterly | Passed narrowly | **Failed** |
+
+The 2022 to 2026 period is now less useful as a surprise, because we have seen how shares behaved in it. A further method would also need a long practice period before anyone relies on it.
 
 ## Step 3: what is still missing
 Kite provides prices, not company accounts. Before building this step we need a reliable source for results and announcements that allows automated use.

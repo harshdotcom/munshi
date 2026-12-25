@@ -484,7 +484,7 @@ fn data_quality(
     for symbol in universe.symbols() {
         for w in prices.get(symbol).map_or(&[][..], Vec::as_slice).windows(2) {
             let change = w[1].open / w[0].close;
-            if !(0.7..=1.4).contains(&change)
+            if !(0.8..=1.25).contains(&change)
                 && calendar.binary_search(&w[1].date).is_ok()
                 && universe.is_member(symbol, w[1].date)
             {

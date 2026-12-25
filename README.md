@@ -4,7 +4,7 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. The first swing rule [failed its backtest](docs/BACKTEST.md), so swing trading is off. The AI agent is not built yet.
+> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. Both share-picking rules tested so far failed to beat the index ETF ([swing](docs/BACKTEST.md), [strongest 10](docs/RESEARCH.md)), so Munshi proposes only the ETF. The AI agent is not built yet.
 
 ## What works today
 - **Weekly proposal** on Telegram with Approve and Reject buttons, followed by a simulated purchase
