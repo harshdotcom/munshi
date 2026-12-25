@@ -31,7 +31,7 @@ If Kite holds less cash than the budget allows, the actual cash is the limit.
 - Proposes a sale when the trend ends or the trade goes nowhere
 - Starts only once the swing budget can pay for one full-size position
 
-This rule is a **starting guess**. It goes live only if it passes the backtest in the [roadmap](ROADMAP.md).
+This rule **failed its [backtest](BACKTEST.md)**, so swing trading is off. It can return only if a different rule passes.
 
 ## What AI does
 | Claude can | Claude cannot |

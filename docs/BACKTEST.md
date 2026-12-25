@@ -2,14 +2,26 @@
 
 The backtest asks one question: after costs, would the swing rule have beaten simply holding an index ETF (NIFTYBEES)? If not, Munshi stays long-term only.
 
-**Status: built and tested on made-up prices. It has not been run on real prices yet.**
+**Result: the first swing rule failed.** It did much worse than the index ETF, so Munshi will not use it.
+
+## Result, 2015 to 2021
+Run on 25 December 2026 with real prices, covering 96.6% of member days.
+
+| | Swing, ₹2,00,000 budget | Swing, ₹10,00,000 budget | Index ETF |
+|---|---|---|---|
+| Return per year, after costs | 0.4% | 0.3% | 12.1% |
+| Worst fall | 49.1% | 46.8% | 36.3% |
+| Trades | 172 | 173 | 1 |
+| Trades that made money | 28.5% | 28.9% | |
+
+A larger budget did not help, so charges are not the main problem. The rule itself has no useful edge. The final period (2022 to 2026) was not used, so it is still a fair test for a different rule.
 
 ## Run it
 ```bash
 kite auth login
-munshi prices download     # several minutes; safe to stop and run again
+munshi prices download     # a few minutes; safe to stop and run again
 munshi backtest            # 2015 to 2021
-munshi backtest --final    # 2022 to November 2026; run this once
+munshi backtest --final    # 2022 to November 2026; only if the first test passes, and once
 ```
 
 Add `--total 200000` to test another total budget. Fixed costs hurt small accounts more, so the answer can change with the amount.

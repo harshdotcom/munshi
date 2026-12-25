@@ -10,7 +10,12 @@ use crate::{
 use anyhow::{Context, Result, bail};
 use chrono::{Days, NaiveDate};
 use rusqlite::{Connection, OptionalExtension, params};
-use std::{collections::HashMap, path::Path, thread, time::Duration};
+use std::{
+    collections::HashMap,
+    path::Path,
+    thread,
+    time::{Duration, Instant},
+};
 
 /// The index ETF that swing trading has to beat.
 pub const BENCHMARK: &str = "NIFTYBEES";
@@ -142,8 +147,10 @@ fn fetch(kite: &Kite, token: u32, up_to: NaiveDate) -> Result<Vec<Bar>> {
         let to = (from + Days::new(CHUNK_DAYS)).min(up_to);
         let mut attempt = 1;
         let chunk = loop {
-            thread::sleep(PAUSE * attempt);
-            match kite.daily_bars(token, from, to) {
+            let started = Instant::now();
+            let answer = kite.daily_bars(token, from, to);
+            thread::sleep((PAUSE * attempt).saturating_sub(started.elapsed()));
+            match answer {
                 Ok(chunk) => break chunk,
                 Err(e @ (KiteError::NotLoggedIn | KiteError::NotInstalled(_))) => {
                     return Err(e.into());
@@ -155,8 +162,38 @@ fn fetch(kite: &Kite, token: u32, up_to: NaiveDate) -> Result<Vec<Bar>> {
         bars.extend(chunk);
         from = to + Days::new(1);
     }
-    if !bars.is_sorted_by(|a, b| a.date < b.date) {
-        bail!("Kite returned days out of order");
+    tidy(bars)
+}
+
+/// Kite sometimes repeats a day. Drops exact copies, and refuses days that
+/// disagree or are out of order.
+fn tidy(mut bars: Vec<Bar>) -> Result<Vec<Bar>> {
+    bars.dedup();
+    if let Some(w) = bars.windows(2).find(|w| w[0].date >= w[1].date) {
+        bail!(
+            "Kite returned conflicting or unordered prices near {}",
+            w[1].date
+        );
     }
     Ok(bars)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drops_exact_copies_but_refuses_conflicts() {
+        let bar = |day: u32, close| Bar {
+            date: NaiveDate::from_ymd_opt(2015, 12, day).unwrap(),
+            open: 10.0,
+            high: 12.0,
+            low: 9.0,
+            close,
+        };
+        let copies = vec![bar(30, 10.0), bar(31, 11.0), bar(31, 11.0)];
+        assert_eq!(tidy(copies).unwrap(), [bar(30, 10.0), bar(31, 11.0)]);
+        assert!(tidy(vec![bar(31, 11.0), bar(31, 11.5)]).is_err());
+        assert!(tidy(vec![bar(31, 11.0), bar(30, 11.0)]).is_err());
+    }
 }

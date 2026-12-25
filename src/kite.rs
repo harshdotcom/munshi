@@ -155,6 +155,11 @@ pub struct Bar {
     pub close: f64,
 }
 
+/// Kite lists some days before a share was listed with every price at zero.
+fn has_no_price(row: &[serde_json::Value]) -> bool {
+    row.len() >= 5 && row[1..5].iter().all(|p| p.as_f64() == Some(0.0))
+}
+
 /// Reads `[time, open, high, low, close, ...]` and refuses impossible prices.
 fn parse_bar(row: &[serde_json::Value]) -> Option<Bar> {
     let price = |i: usize| row.get(i)?.as_f64().filter(|p| *p > 0.0);
@@ -205,6 +210,7 @@ impl Kite {
         let data: Candles = self.run(Read::DailyCandles { token, from, to })?;
         data.candles
             .iter()
+            .filter(|row| !has_no_price(row))
             .map(|row| {
                 parse_bar(row).ok_or_else(|| KiteError::BadOutput("a candle is not valid".into()))
             })

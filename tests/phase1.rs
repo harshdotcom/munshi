@@ -76,7 +76,7 @@ fn daily_summary_shows_portfolio_and_budget() {
         "Mon 28 Dec 2026, 16:15 IST",
         "Holdings: ₹3,65,502.15",
         "Total P&L: +₹1,91,512.65",
-        "Today: +₹537.40",
+        "Latest day: +₹537.40",
         "Available margin: ₹99,725.05",
         "Pending orders: 2",
         "Active GTTs: 1",
@@ -218,7 +218,7 @@ fn reads_instruments_and_prices_and_refuses_bad_ones() {
     {"exchange":"NSE","segment":"INDICES","tradingsymbol":"NIFTY 50","instrument_token":256265},
     {"exchange":"BSE","segment":"BSE","tradingsymbol":"INFY","instrument_token":1}]}' ;;
   *"--instrument-token 408065 --interval day --from 2026-12-24 00:00:00 --to 2026-12-28 23:59:59")
-    echo '{"candles":[["2026-12-24T00:00:00+0530",10,12.5,9,11,100]]}' ;;
+    echo '{"candles":[["2026-12-23T00:00:00+0530",0,0,0,0,5],["2026-12-24T00:00:00+0530",10,12.5,9,11,100]]}' ;;
   *) echo '{"candles":[["2026-12-24T00:00:00+0530",10,9,8,11,100]]}' ;;
 esac"#,
     );
@@ -226,6 +226,7 @@ esac"#,
     assert_eq!(tokens.len(), 1);
     let bars = kite.daily_bars(tokens["INFY"], day(24), day(28)).unwrap();
     assert_eq!((bars.len(), bars[0].date, bars[0].high), (1, day(24), 12.5));
+    // Only a day with no price at all is skipped.
     // The close is above the high, which is impossible.
     assert!(matches!(
         kite.daily_bars(1, day(24), day(28)),

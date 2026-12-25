@@ -4,7 +4,7 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: read-only.** Phase 1 (daily reports) and Phase 2 (backtest) are built but not yet checked with real account data. Munshi cannot place orders, and the agent is not built yet.
+> **Status: read-only.** Phase 1 (daily reports) works and is being checked against the Kite app. Phase 2 (backtest) is done: the first swing rule [failed](docs/BACKTEST.md), so swing trading is off. Munshi cannot place orders, and the agent is not built yet.
 
 ## What works today
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
@@ -17,7 +17,7 @@ In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to
 | Phase | What it adds |
 |---|---|
 | 1. Read-only | Daily summary, budget and reminder (built) |
-| 2. Backtest | Swing rule tested on past prices (built, waiting for real prices) |
+| 2. Backtest | Swing rule tested on past prices (done; the rule failed) |
 | 3. Paper trading | The agent, Telegram approvals and simulated orders |
 | 4. Small live | Real orders, each approved by you, with a small cap |
 | 5. Full use | Your full budget, then WhatsApp |

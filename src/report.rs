@@ -54,7 +54,7 @@ fn render(
     );
     let _ = write!(
         s,
-        "Holdings: {}\nInvested: {}\nTotal P&L: {}\nToday: {}\nAvailable margin: {}\n\n\
+        "Holdings: {}\nInvested: {}\nTotal P&L: {}\nLatest day: {}\nAvailable margin: {}\n\n\
          Open positions: {}\nPending orders: {}\nActive GTTs: {gtts}\n",
         rupees(h.current),
         rupees(h.invested),
@@ -66,7 +66,7 @@ fn render(
     );
     for (title, movers) in [("Top gainers", &h.gainers), ("Top losers", &h.losers)] {
         if !movers.is_empty() {
-            let _ = write!(s, "\n{title} today\n");
+            let _ = write!(s, "\n{title}, latest day\n");
             for m in movers {
                 let _ = writeln!(s, "  {}: {}", m.instrument, signed(m.day_pnl));
             }
