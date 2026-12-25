@@ -5,6 +5,7 @@ use munshi::{
     config::BudgetRules,
     kite::{Kite, KiteError},
     ledger::Ledger,
+    prices::Prices,
     report,
     telegram::Bot,
 };
@@ -206,4 +207,33 @@ fn telegram_errors_never_show_the_token() {
         .send(5, "hi")
         .unwrap_err();
     assert!(!format!("{error:?}").contains("SECRET"), "{error:?}");
+}
+
+#[test]
+fn reads_instruments_and_prices_and_refuses_bad_ones() {
+    let (_dir, kite) = fake(
+        r#"case "$*" in
+  "--json market instruments --limit 0") echo '{"records":[
+    {"exchange":"NSE","segment":"NSE","tradingsymbol":"INFY","instrument_token":408065},
+    {"exchange":"NSE","segment":"INDICES","tradingsymbol":"NIFTY 50","instrument_token":256265},
+    {"exchange":"BSE","segment":"BSE","tradingsymbol":"INFY","instrument_token":1}]}' ;;
+  *"--instrument-token 408065 --interval day --from 2026-12-24 00:00:00 --to 2026-12-28 23:59:59")
+    echo '{"candles":[["2026-12-24T00:00:00+0530",10,12.5,9,11,100]]}' ;;
+  *) echo '{"candles":[["2026-12-24T00:00:00+0530",10,9,8,11,100]]}' ;;
+esac"#,
+    );
+    let tokens = kite.nse_instruments().unwrap();
+    assert_eq!(tokens.len(), 1);
+    let bars = kite.daily_bars(tokens["INFY"], day(24), day(28)).unwrap();
+    assert_eq!((bars.len(), bars[0].date, bars[0].high), (1, day(24), 12.5));
+    // The close is above the high, which is impossible.
+    assert!(matches!(
+        kite.daily_bars(1, day(24), day(28)),
+        Err(KiteError::BadOutput(_))
+    ));
+
+    let mut prices = Prices::open(Path::new(":memory:")).unwrap();
+    prices.save("INFY", &bars, day(28)).unwrap();
+    prices.save("INFY", &bars, day(28)).unwrap();
+    assert_eq!(prices.load().unwrap()["INFY"], bars);
 }

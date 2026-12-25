@@ -7,6 +7,7 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{
+    collections::HashMap,
     io::{self, Read as _},
     path::PathBuf,
     process::{Command, Stdio},
@@ -42,7 +43,12 @@ enum Read {
     Margins,
     PortfolioSummary,
     Gtts,
-    NiftyDays { from: NaiveDate, to: NaiveDate },
+    Instruments,
+    DailyCandles {
+        token: u32,
+        from: NaiveDate,
+        to: NaiveDate,
+    },
 }
 
 impl Read {
@@ -51,14 +57,15 @@ impl Read {
             Read::Margins => &["user", "margins"],
             Read::PortfolioSummary => &["portfolio", "summary"],
             Read::Gtts => &["gtt", "list"],
-            Read::NiftyDays { .. } => &["historical", "candles"],
+            Read::Instruments => &["market", "instruments", "--limit", "0"],
+            Read::DailyCandles { .. } => &["historical", "candles"],
         };
         let mut args = vec!["--json".to_owned()];
         args.extend(words.iter().map(|w| (*w).to_owned()));
-        if let Read::NiftyDays { from, to } = self {
+        if let Read::DailyCandles { token, from, to } = self {
             args.extend([
                 "--instrument-token".into(),
-                NIFTY_50.to_string(),
+                token.to_string(),
                 "--interval".into(),
                 "day".into(),
                 "--from".into(),
@@ -125,6 +132,43 @@ struct FailureDetail {
     message: String,
 }
 
+#[derive(Debug, Deserialize)]
+struct Instruments {
+    records: Vec<Instrument>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Instrument {
+    exchange: String,
+    segment: String,
+    tradingsymbol: String,
+    instrument_token: u32,
+}
+
+/// One day of prices for one instrument.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bar {
+    pub date: NaiveDate,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
+    pub close: f64,
+}
+
+/// Reads `[time, open, high, low, close, ...]` and refuses impossible prices.
+fn parse_bar(row: &[serde_json::Value]) -> Option<Bar> {
+    let price = |i: usize| row.get(i)?.as_f64().filter(|p| *p > 0.0);
+    let bar = Bar {
+        date: row.first()?.as_str()?.get(..10)?.parse().ok()?,
+        open: price(1)?,
+        high: price(2)?,
+        low: price(3)?,
+        close: price(4)?,
+    };
+    let inside = |p: f64| bar.low <= p && p <= bar.high;
+    (inside(bar.open) && inside(bar.close)).then_some(bar)
+}
+
 pub struct Kite {
     bin: PathBuf,
     timeout: Duration,
@@ -152,17 +196,30 @@ impl Kite {
     /// Days on which the NIFTY 50 traded. This accounts for holidays and
     /// special sessions without keeping a calendar.
     pub fn trading_days(&self, from: NaiveDate, to: NaiveDate) -> Result<Vec<NaiveDate>> {
-        let data: Candles = self.run(Read::NiftyDays { from, to })?;
+        let bars = self.daily_bars(NIFTY_50, from, to)?;
+        Ok(bars.into_iter().map(|b| b.date).collect())
+    }
+
+    /// Daily prices for one instrument, oldest first.
+    pub fn daily_bars(&self, token: u32, from: NaiveDate, to: NaiveDate) -> Result<Vec<Bar>> {
+        let data: Candles = self.run(Read::DailyCandles { token, from, to })?;
         data.candles
             .iter()
             .map(|row| {
-                row.first()
-                    .and_then(|v| v.as_str())
-                    .and_then(|s| s.get(..10))
-                    .and_then(|s| s.parse().ok())
-                    .ok_or_else(|| KiteError::BadOutput("a candle has no valid date".into()))
+                parse_bar(row).ok_or_else(|| KiteError::BadOutput("a candle is not valid".into()))
             })
             .collect()
+    }
+
+    /// NSE shares, ETFs and similar, by trading symbol. Needs no login.
+    pub fn nse_instruments(&self) -> Result<HashMap<String, u32>> {
+        let list: Instruments = self.run(Read::Instruments)?;
+        Ok(list
+            .records
+            .into_iter()
+            .filter(|i| i.exchange == "NSE" && i.segment == "NSE")
+            .map(|i| (i.tradingsymbol, i.instrument_token))
+            .collect())
     }
 
     fn run<T: DeserializeOwned>(&self, read: Read) -> Result<T> {
@@ -232,7 +289,12 @@ mod tests {
             Read::Margins,
             Read::PortfolioSummary,
             Read::Gtts,
-            Read::NiftyDays { from: day, to: day },
+            Read::Instruments,
+            Read::DailyCandles {
+                token: 1,
+                from: day,
+                to: day,
+            },
         ] {
             let args = read.args();
             for word in [

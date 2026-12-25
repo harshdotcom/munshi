@@ -4,19 +4,20 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: Phase 1, read-only.** Munshi can report on your account. It cannot place orders, and the agent is not built yet.
+> **Status: read-only.** Phase 1 (daily reports) and Phase 2 (backtest) are built but not yet checked with real account data. Munshi cannot place orders, and the agent is not built yet.
 
 ## What works today
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
+- **Backtest:** tests a swing rule on past Nifty 100 prices, with charges, against holding an index ETF
 - **Read-only by design:** the code can run only a fixed list of Kite read commands
 
 ## What is planned
 | Phase | What it adds |
 |---|---|
-| 1. Read-only | Everything above (being checked against a real account) |
-| 2. Backtest | Long-term and swing rules tested on past prices |
+| 1. Read-only | Daily summary, budget and reminder (built) |
+| 2. Backtest | Swing rule tested on past prices (built, waiting for real prices) |
 | 3. Paper trading | The agent, Telegram approvals and simulated orders |
 | 4. Small live | Real orders, each approved by you, with a small cap |
 | 5. Full use | Your full budget, then WhatsApp |
@@ -65,6 +66,8 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi summary` | Prints today's summary |
 | `munshi summary --send` | Prints it and sends it to Telegram |
 | `munshi remind` | Sends a reminder if Kite needs a login |
+| `munshi prices download` | Saves daily prices since 2014 for the backtest |
+| `munshi backtest` | Tests the swing rule; see [Backtest](docs/BACKTEST.md) |
 | `munshi schedule remove` | Stops the weekday jobs |
 
 ## Privacy and security
@@ -83,15 +86,19 @@ cargo test
 
 Tests use a fake Kite program and a fake Telegram server, so they need no account.
 
-Everything that runs day to day is Rust. Python is reserved for backtest research and charts in Phase 2.
+Everything that runs day to day is Rust. Python is reserved for research and charts, and none is needed yet.
 
 ## Documents
 - [Idea](docs/IDEA.md): how it should work day to day
 - [Agent](docs/AGENT.md): what the AI may and may not do
 - [Risk](docs/RISK.md): the money rules, and the source of truth for every limit
+- [Backtest](docs/BACKTEST.md): how the swing rule is tested
 - [Architecture](docs/ARCHITECTURE.md): how it is built
 - [Roadmap](docs/ROADMAP.md): phases and pass conditions
 - [Open questions](docs/OPEN_QUESTIONS.md): what must be settled before real orders
+
+## Data
+Past Nifty 100 members come from [marketcalls/india-index-pit-universe](https://github.com/marketcalls/india-index-pit-universe) (MIT licence). See [data/nifty100](data/nifty100/README.md). Prices are downloaded with your own Kite login and are not part of this repository.
 
 ## Disclaimer
 This is a personal project. It is not affiliated with or endorsed by Zerodha, and it is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.

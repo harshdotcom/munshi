@@ -9,8 +9,7 @@
 If the CLI is not allowed, only the executor needs to move to Kite Connect. That needs a static IP for orders. Zerodha lists a [free Personal plan and a ₹500/month plan with market data][api].
 
 ## Blocks the backtest
-- How many years of daily prices does the CLI return?
-- Where can we get past Nifty 100 membership?
+- How many years of daily prices does the CLI return? `munshi prices download` will show this after a login.
 
 ## Decide before Phase 3
 - Which index ETFs should the long-term part buy?
@@ -19,10 +18,11 @@ If the CLI is not allowed, only the executor needs to move to Kite Connect. That
 
 ## Check in Phase 1
 - Zerodha allows [one active CLI session][help]. Does using the terminal app interrupt Munshi?
-- What are the exact charges on a typical swing buy and sell?
 - Which records are needed for tax?
 
 ## Answered
+- **Past Nifty 100 members:** an [open dataset](../data/nifty100/README.md) covers 2015 to November 2026.
+- **Charges:** taken from [Zerodha's charges page](https://zerodha.com/charges) into `src/charges.rs`.
 - **Session length:** it expires at about 06:00 IST each day, [according to the CLI guide][agents]. It is never renewed automatically.
 
 ## Message to send Zerodha

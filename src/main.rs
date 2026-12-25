@@ -1,11 +1,16 @@
 use anyhow::{Context, Result, ensure};
+use chrono::{Days, NaiveDate, Timelike};
 use clap::{Parser, Subcommand};
 use munshi::{
+    backtest,
     config::{self, Config},
     kite::{Kite, KiteError},
     ledger::Ledger,
-    paths, report, schedule, secrets,
+    paths,
+    prices::{self, Prices},
+    report, schedule, secrets,
     telegram::{self, Bot},
+    universe::Universe,
 };
 use std::time::Duration;
 
@@ -34,6 +39,18 @@ enum Cmd {
     /// Manage your daily budget
     #[command(subcommand)]
     Budget(BudgetCmd),
+    /// Manage saved past prices
+    #[command(subcommand)]
+    Prices(PricesCmd),
+    /// Test the swing rule on past prices against an index ETF
+    Backtest {
+        /// Use the years kept aside for one honest check. Run it once
+        #[arg(long = "final")]
+        final_test: bool,
+        /// Total budget to test, in rupees, instead of the one in your settings
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1_000..))]
+        total: Option<u32>,
+    },
     /// Link your Telegram bot
     #[command(subcommand)]
     Telegram(TelegramCmd),
@@ -46,6 +63,12 @@ enum Cmd {
 enum BudgetCmd {
     /// Start counting from today. This cannot be reset
     Start,
+}
+
+#[derive(Subcommand)]
+enum PricesCmd {
+    /// Download daily prices since 2014. Safe to stop and run again
+    Download,
 }
 
 #[derive(Subcommand)]
@@ -99,6 +122,18 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
+        Cmd::Prices(PricesCmd::Download) => {
+            // Today's prices are final only after the market closes.
+            let now = report::now_ist();
+            let today = now.date_naive();
+            let up_to = if now.hour() >= 18 {
+                today
+            } else {
+                today - Days::new(1)
+            };
+            prices::download(&kite, &mut open_prices()?, up_to)
+        }
+        Cmd::Backtest { final_test, total } => run_backtest(&config, final_test, total),
         Cmd::Telegram(TelegramCmd::Setup) => telegram_setup(),
         Cmd::Schedule(ScheduleCmd::Install) => {
             linked_bot()?;
@@ -124,6 +159,47 @@ fn init() -> Result<()> {
 
 fn ledger() -> Result<Ledger> {
     Ledger::open(&paths::data_dir()?.join("munshi.db"))
+}
+
+fn open_prices() -> Result<Prices> {
+    Prices::open(&paths::data_dir()?.join("prices.db"))
+}
+
+fn run_backtest(config: &Config, final_test: bool, total: Option<u32>) -> Result<()> {
+    let day = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).expect("valid date");
+    let (from, to) = if final_test {
+        (day(2022, 1, 1), day(2026, 11, 30))
+    } else {
+        (day(2015, 1, 1), day(2021, 12, 31))
+    };
+    let rules = config.budget;
+    let total = match (total, rules) {
+        (Some(t), _) => i64::from(t),
+        (None, Some(r)) => r.total,
+        (None, None) => anyhow::bail!("add --total, or a [budget] in your settings"),
+    };
+    let swing_percent = rules.map_or(30, |r| 100 - r.long_term_percent);
+    let store = open_prices()?;
+    let result = backtest::compare(
+        &store.load()?,
+        &Universe::nifty_100()?,
+        prices::BENCHMARK,
+        from,
+        to,
+        total as f64,
+        (total * swing_percent) as f64 / 100.0,
+    )?;
+    println!("{}", result.report(prices::BENCHMARK));
+    if final_test {
+        let runs = store.record_final_test(&format!("{:?}", result.verdict()))?;
+        println!("\nFinal test number {runs}.");
+        if runs > 1 {
+            println!(
+                "Only the first one is a fair check. Changing the rule and trying again is not."
+            );
+        }
+    }
+    Ok(())
 }
 
 fn check(kite: &Kite, config: &Config) -> Result<()> {

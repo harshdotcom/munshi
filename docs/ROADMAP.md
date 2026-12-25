@@ -6,7 +6,7 @@ Each phase starts only after you say so and the previous one has passed.
 |---|---|---|
 | **0. Idea** (written) | These documents | You accept [RISK.md](RISK.md) |
 | **1. Read-only** (built, being checked) | Kite wrapper, budget ledger, Telegram daily summary | Matches the Kite app for 5 trading days |
-| **2. Backtest** | Long-term and swing rules on past data | Swing beats a Nifty index ETF after costs, on data not used to tune it |
+| **2. Backtest** (built, waiting for real prices) | [Swing rule on past prices](BACKTEST.md); the long-term part is the index ETF it must beat | Swing beats a Nifty index ETF after costs, on data not used to tune it |
 | **3. Paper trading** | Full approval flow, simulated fills, [the agent](AGENT.md) | 8 weeks with no duplicate orders or limit breaches |
 | **4. Small live** | Real orders capped at 20% of the total budget, long-term first | 4 clean weeks |
 | **5. Full use** | The full budget, then WhatsApp | Monthly review |

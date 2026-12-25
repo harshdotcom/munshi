@@ -1,10 +1,16 @@
-//! Phase 1 of Munshi: read-only. Nothing here can place an order.
+//! Munshi, a stock agent for Zerodha Kite. Read-only so far. Nothing here can place an order.
+pub mod backtest;
+pub mod charges;
 pub mod config;
 pub mod kite;
 pub mod ledger;
 
 pub mod paths;
+pub mod prices;
 pub mod report;
+pub mod risk;
 pub mod schedule;
 pub mod secrets;
+pub mod strategy;
 pub mod telegram;
+pub mod universe;

@@ -1,0 +1,118 @@
+//! The first swing rule. Every function sees prices only up to the day being
+//! decided, so it cannot use the future. Live proposals will reuse this code.
+//!
+//! These settings were fixed before any result was seen.
+
+use crate::kite::Bar;
+
+const TREND_DAYS: usize = 200;
+const BREAKOUT_DAYS: usize = 20;
+const RANGE_DAYS: usize = 14;
+const STOP_RANGES: f64 = 2.0;
+const STRENGTH_DAYS: usize = 126;
+const EXIT_DAYS: usize = 50;
+/// Sell a trade that has not made money after this many trading days.
+const PATIENCE_DAYS: usize = 30;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Entry {
+    pub price: f64,
+    pub stop: f64,
+    /// Half-year gain, used to choose between several signals on one day.
+    pub strength: f64,
+}
+
+fn average_close(bars: &[Bar], days: usize) -> Option<f64> {
+    let recent = &bars[bars.len().checked_sub(days)?..];
+    Some(recent.iter().map(|b| b.close).sum::<f64>() / days as f64)
+}
+
+/// The average daily range, including gaps from the previous close.
+fn average_range(bars: &[Bar]) -> Option<f64> {
+    let recent = &bars[bars.len().checked_sub(RANGE_DAYS + 1)?..];
+    let total: f64 = recent
+        .windows(2)
+        .map(|w| w[1].high.max(w[0].close) - w[1].low.min(w[0].close))
+        .sum();
+    Some(total / RANGE_DAYS as f64)
+}
+
+/// Buy when a share in a long-term uptrend closes above its 20-day high.
+pub fn entry(history: &[Bar]) -> Option<Entry> {
+    let (today, before) = history.split_last()?;
+    let trend = average_close(history, TREND_DAYS)?;
+    let high = before[before.len().checked_sub(BREAKOUT_DAYS)?..]
+        .iter()
+        .map(|b| b.high)
+        .fold(f64::MIN, f64::max);
+    if today.close <= trend || today.close <= high {
+        return None;
+    }
+    let stop = today.close - STOP_RANGES * average_range(history)?;
+    let past = history[history.len().checked_sub(STRENGTH_DAYS + 1)?].close;
+    (stop > 0.0 && stop < today.close).then_some(Entry {
+        price: today.close,
+        stop,
+        strength: today.close / past - 1.0,
+    })
+}
+
+/// Sell when the trend ends or the trade goes nowhere.
+pub fn should_exit(history: &[Bar], bought_at: f64, days_held: usize) -> bool {
+    let Some(today) = history.last() else {
+        return false;
+    };
+    let trend_ended = average_close(history, EXIT_DAYS).is_some_and(|avg| today.close < avg);
+    trend_ended || (days_held >= PATIENCE_DAYS && today.close <= bought_at)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{Days, NaiveDate};
+
+    fn bars(closes: impl IntoIterator<Item = f64>) -> Vec<Bar> {
+        let start = NaiveDate::from_ymd_opt(2020, 1, 1).unwrap();
+        closes
+            .into_iter()
+            .enumerate()
+            .map(|(i, c)| Bar {
+                date: start + Days::new(i as u64),
+                open: c,
+                high: c + 1.0,
+                low: c - 1.0,
+                close: c,
+            })
+            .collect()
+    }
+
+    /// Flat at 100, then one close at `last`.
+    fn flat_then(last: f64) -> Vec<Bar> {
+        bars(std::iter::repeat_n(100.0, 220).chain([last]))
+    }
+
+    #[test]
+    fn buys_only_above_the_old_high() {
+        assert_eq!(entry(&flat_then(101.0)), None);
+        let e = entry(&flat_then(105.0)).unwrap();
+        // Thirteen ranges of 2 and one of 6 (from 100 to 106).
+        assert!((e.stop - (105.0 - 2.0 * 32.0 / 14.0)).abs() < 1e-9);
+        assert!((e.strength - 0.05).abs() < 1e-9);
+    }
+
+    #[test]
+    fn needs_an_uptrend_and_enough_history() {
+        let falling = bars((0..230).map(|i| 400.0 - i as f64).chain([200.0]));
+        assert_eq!(entry(&falling), None);
+        assert_eq!(entry(&flat_then(105.0)[22..]), None);
+        assert_eq!(entry(&[]), None);
+    }
+
+    #[test]
+    fn sells_when_the_trend_ends_or_nothing_happens() {
+        assert!(should_exit(&flat_then(95.0), 90.0, 1));
+        assert!(!should_exit(&flat_then(105.0), 110.0, 29));
+        assert!(should_exit(&flat_then(105.0), 110.0, 30));
+        assert!(!should_exit(&flat_then(105.0), 104.0, 90));
+    }
+}

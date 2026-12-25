@@ -29,10 +29,14 @@ scheduler -> strategy -> risk -> agent -> notifier -> your approval
                   ledger <- stop-loss <- executor <- risk re-check
 ```
 
-## Built in Phase 1
-`config`, `kite`, `ledger` (budget only), Telegram messages, the daily report and scheduling. The Kite module has a fixed list of read commands and no way to pass `--confirm`. The other modules below are planned.
+## Built so far
+Phase 1: `config`, `kite`, `ledger` (budget only), Telegram messages, the daily report and scheduling. The Kite module has a fixed list of read commands and no way to pass `--confirm`.
 
 The budget counts days on which the NIFTY 50 traded, so holidays need no calendar and missed days catch up.
+
+Phase 2: `prices`, `universe`, `charges`, `strategy`, `risk` and `backtest`. See [BACKTEST.md](BACKTEST.md).
+
+Modules below that are not named here are planned.
 
 ## Modules
 | Module | Job |
@@ -42,6 +46,9 @@ The budget counts days on which the NIFTY 50 traded, so holidays need no calenda
 | `ledger` | Tracks budget, positions, profit and loss, and charges |
 | `strategy` | Turns prices into proposals. Never sees credentials |
 | `risk` | Applies every limit in [RISK.md](RISK.md), before the proposal and again before the order |
+| `prices`, `universe` | Past prices, and who was in the Nifty 100 on each day |
+| `charges` | Zerodha's charges |
+| `backtest` | Replays the strategy and risk code on past prices |
 | `agent` | Runs Claude with read-only tools to research, explain, flag or veto. See [AGENT.md](AGENT.md) |
 | `notifier` | Shared interface: Telegram now, WhatsApp later |
 | `executor` | Places orders. The only module that may pass `--confirm` |
