@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Munshi: Stock Agent</title>
+<meta name="description" content="A personal stock agent for Zerodha Kite. It proposes one index ETF purchase a week on Telegram, and nothing happens unless you approve. Practice mode only.">
+<meta property="og:title" content="Munshi: Stock Agent">
+<meta property="og:description" content="It keeps the books. You make the decision. An open-source stock agent for Zerodha Kite, in practice mode.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://harshdotcom.github.io/munshi/">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b0102b'/%3E%3Cpath d='M8 7h16v18H8z' fill='%23fff'/%3E%3Cpath d='M12 7v18M14 12h8M14 16h8M14 20h5' stroke='%23b0102b' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b0102b;--ink:#1f1a1b;--soft:#5f5658;--rule:#e6e1e2;--tint:#faf7f7}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 "Anek Devanagari",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1040px;margin:auto}
+.band{padding:0 max(5vw,18px)}
+section .in{border-top:1px solid var(--rule);padding-block:clamp(52px,7vw,88px)}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+h1{font-size:clamp(38px,5vw,58px);line-height:1.06;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:clamp(27px,3vw,36px);line-height:1.15;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+h2+p{margin-top:12px;max-width:62ch;color:var(--soft)}
+a{color:var(--red);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:4px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding-block:18px}
+.top a{color:var(--ink);text-decoration:none;min-height:44px;display:flex;align-items:center;font-weight:500}
+.top a:hover{color:var(--red)}
+.top .brand{margin-right:auto;font-size:24px;font-weight:700;gap:10px}
+.brand span{color:var(--red)}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(36px,6vw,88px);align-items:center;padding-block:clamp(28px,5vw,64px) clamp(52px,7vw,88px)}
+.lead{font-size:20px;line-height:1.5;margin-top:20px;max-width:42ch;color:var(--soft)}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:4px 22px 0;border-radius:8px;font-weight:600;text-decoration:none;background:var(--red);color:#fff}
+.btn.b{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #bdb3b5}
+.btn:hover{filter:brightness(.94)}
+.note{margin-top:24px;font-size:16px;color:var(--soft);max-width:46ch}
+
+.chat{max-width:380px;margin-left:auto;background:var(--tint);border:1px solid var(--rule);border-radius:18px;overflow:hidden;font-size:16px;line-height:1.42}
+.chat header{background:#fff;border-bottom:1px solid var(--rule);padding:13px 16px 9px;font-weight:600;display:flex;gap:10px;align-items:center}
+.chat header i{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:600 17px/33px "Anek Devanagari",sans-serif;text-align:center}
+.msg{margin:14px 14px 8px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:13px 14px 9px;min-height:252px}
+.msg p+p{margin-top:10px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px 14px}
+button{font:600 16px/1 "Anek Devanagari",system-ui,sans-serif;min-height:46px;border:1px solid #bdb3b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:4px 18px 0}
+button:hover{border-color:var(--red);color:var(--red)}
+.keys button[hidden]{display:none}.keys .wide{grid-column:1/-1}
+.cap{max-width:380px;margin:12px 0 0 auto;font-size:15px;color:var(--soft)}
+
+.steps{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.steps b{display:block;font-weight:600;color:var(--red)}
+.steps p{margin-top:6px;color:var(--soft);font-size:16px}
+
+.tests{margin-top:36px;display:grid;gap:30px}
+.test{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px 48px;align-items:center}
+.test p{color:var(--soft);font-size:16px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:12px;margin:5px 0;font-size:16px}
+.bar div{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;line-height:1}
+.bar div::before{content:"";flex:none;height:22px;width:calc(var(--v)*5.4%);min-width:4px;background:#c9bfc1;border-radius:0 3px 3px 0}
+.bar.etf div::before{background:var(--red)}
+.bar span{padding-top:3px}
+.fine{margin-top:32px;font-size:16px;color:var(--soft);max-width:75ch}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,6vw,80px)}
+dl,.path{margin-top:22px}
+dl div{border-top:1px solid var(--rule);padding:13px 0}
+dt{font-weight:600}dd{color:var(--soft);font-size:16px}
+.path{list-style:none;padding:0}
+.path li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;border-top:1px solid var(--rule);padding:13px 0}
+.path span{color:var(--soft)}
+.path .now span{color:var(--red);font-weight:600}
+.need{padding-left:20px;margin-top:20px}.need li{padding:4px 0}
+
+pre{margin:0 0 14px;background:var(--tint);border:1px solid var(--rule);border-radius:10px;padding:20px 22px;overflow-x:auto;font:14px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+.after{margin-top:16px;color:var(--soft);font-size:16px}
+footer{font-size:16px}
+footer .in{border-top:1px solid var(--rule);padding-block:32px 44px;display:flex;flex-wrap:wrap;gap:12px 48px;justify-content:space-between}
+footer p{max-width:56ch;color:var(--soft)}
+footer nav{display:flex;flex-wrap:wrap;gap:0 24px}
+footer nav a{min-height:44px;display:flex;align-items:center}
+
+@media(max-width:900px){
+.split,.two{grid-template-columns:minmax(0,1fr)}
+.chat,.cap{margin-left:0}
+.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+.top a:not(.brand):not(.gh){display:none}
+.steps,.test{grid-template-columns:minmax(0,1fr)}
+.bar{grid-template-columns:6.4em minmax(0,1fr)}
+.bar div::before{width:calc(var(--v)*4.8%)}
+pre{font-size:13px;padding:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="band"><div class="in">
+<nav class="top" aria-label="Main">
+<a class="brand" href="./"><span lang="hi">मुंशी</span> Munshi</a>
+<a href="#how">How it works</a><a href="#tests">Test results</a><a href="#setup">Set up</a>
+<a class="gh" href="https://github.com/harshdotcom/munshi">GitHub</a>
+</nav>
+<main class="split" id="main">
+<div>
+<h1>It keeps the books. You make the decision.</h1>
+<p class="lead">Munshi is a personal stock agent for Zerodha Kite. Once a week it proposes one index ETF purchase on Telegram. Nothing happens unless you approve.</p>
+<div class="go"><a class="btn" href="#setup">Set it up on your Mac</a><a class="btn b" href="https://github.com/harshdotcom/munshi">Read the code</a></div>
+<p class="note">In practice mode today: purchases are simulated, and Munshi has no code that can place a real order.</p>
+</div>
+<div>
+<div class="chat">
+<header><i lang="hi" aria-hidden="true">मु</i>Munshi</header>
+<div class="msg" id="msg" aria-live="polite">
+<p><b>PRACTICE: no real money<br>BUY 36 × NIFTYBEES at about ₹270.00 <span style="white-space:nowrap">(long-term)</span></b></p>
+<p>Cost: about ₹9,720.00 plus about ₹11.55 charges<br>Highest price accepted: ₹271.35<br>Budget left after this: about ₹268.45</p>
+<p>No stop-loss. Its value can fall and stay down for years.<br>Expires at 10:30 IST. No answer means no purchase.</p>
+</div>
+<div class="keys"><button id="yes" type="button">Approve</button><button id="no" type="button">Reject</button><button id="again" class="wide" type="button" hidden>Show the proposal again</button></div>
+</div>
+<p class="cap">Try the buttons. This is an example with a made-up price and budget.</p>
+</div>
+</main>
+</div></div>
+
+<section class="band" id="how"><div class="in">
+<h2>One proposal a week, and silence means no</h2>
+<p>In Hindi, a munshi is the clerk who keeps the accounts and brings decisions to the owner. The software works the same way.</p>
+<ol class="steps">
+<li><b>08:45, weekdays</b><h3>Log in to Kite</h3><p>You get a reminder if Kite needs a login. You type your password into Kite, never into Munshi.</p></li>
+<li><b>10:00, once a week</b><h3>Read the proposal</h3><p>It shows the units, cost, charges, highest price accepted and what can go wrong.</p></li>
+<li><b>Within 30 minutes</b><h3>Approve or reject</h3><p>After you approve, Munshi checks the price and budget again. If the price rose too far, it buys nothing.</p></li>
+<li><b>16:15, weekdays</b><h3>See the day's summary</h3><p>Holdings, profit and loss, and pending orders arrive on Telegram.</p></li>
+</ol>
+</div></section>
+
+<section class="band" id="tests"><div class="in">
+<h2>We tested two ways to pick shares. Neither held up.</h2>
+<p>Each rule was compared with simply holding an index ETF, NIFTYBEES, on past Nifty 100 prices. Figures are returns per year after trading charges.</p>
+<div class="tests" id="bars"></div>
+<p class="fine">So Munshi proposes only the index ETF. The third test covers years the rule had never seen, and the rule was fixed before it ran. The tests used different account sizes. Results are before tax, dividends from the shares are not counted, and past returns do not predict future ones. See the full <a href="https://github.com/harshdotcom/munshi/blob/main/docs/BACKTEST.md">swing test</a> and <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RESEARCH.md">strongest 10 test</a>.</p>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>What it cannot do</h2>
+<dl>
+<div><dt>Place a real order</dt><dd>The code can run only a fixed list of Kite read commands.</dd></div>
+<div><dt>See your Kite password or 2FA code</dt><dd>You log in through Zerodha's official Kite CLI.</dd></div>
+<div><dt>Take approval from someone else</dt><dd>Only the Telegram account you linked can answer.</dd></div>
+<div><dt>Send your data to a Munshi server</dt><dd>There isn't one. Settings and records stay on your Mac. Messages, including portfolio totals, pass through Telegram.</dd></div>
+</dl></div>
+<div><h2>Where it stands</h2>
+<ul class="path">
+<li>Read-only summary, budget and reminders<span>Built</span></li>
+<li>Tests on past prices<span>Done</span></li>
+<li class="now">Practice purchases with approval<span>Being tried now</span></li>
+<li>AI agent that checks a company's results, debt and news<span>Planned</span></li>
+<li>Small real orders, each approved by you<span>Planned</span></li>
+</ul></div>
+</div></section>
+
+<section class="band" id="setup"><div class="in two">
+<div><h2>Run your own copy</h2>
+<p>Each person uses their own Kite login, Telegram bot and budget.</p>
+<ul class="need">
+<li>A Mac that is awake at the scheduled times</li>
+<li>A Zerodha account and the official <a href="https://github.com/zerodha/kite-cli">Kite CLI</a></li>
+<li>A Telegram account</li>
+<li>A recent stable version of <a href="https://rustup.rs">Rust</a></li>
+</ul></div>
+<div>
+<pre tabindex="0" aria-label="Setup commands"><code id="cmd">git clone https://github.com/harshdotcom/munshi.git
+cd munshi
+cargo install --path . --locked
+
+kite auth login
+munshi telegram setup
+munshi init</code></pre>
+<button id="copy" type="button">Copy commands</button>
+<p class="after">Next, set your own budget in the settings file. The <a href="https://github.com/harshdotcom/munshi#set-up">README</a> covers that and the remaining steps.</p>
+</div>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>A personal project, not affiliated with or endorsed by Zerodha. It is not financial advice. Investing can lose money.</p>
+<nav aria-label="Documents">
+<a href="https://github.com/harshdotcom/munshi">Source code</a>
+<a href="https://github.com/harshdotcom/munshi/blob/main/docs/RISK.md">Money rules</a>
+<a href="https://github.com/harshdotcom/munshi/blob/main/docs/ROADMAP.md">Roadmap</a>
+<a href="https://github.com/harshdotcom/munshi/blob/main/docs/ARCHITECTURE.md">How it is built</a>
+</nav>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+$('bars').innerHTML=[
+['Swing trades, 2015 to 2021','Buy breakouts, with a stop-loss. Failed.','Swing',0.4],
+['Strongest 10, 2015 to 2021','Hold the 10 strongest shares, checked every quarter. A narrow win.','Strongest 10',13.8],
+['Strongest 10, 2022 to 2026','The same rule on years it had never seen. Failed.','Strongest 10',7.1,9.3],
+].map(([h,p,n,v,e=12.1])=>`<div class="test"><div><h3>${h}</h3><p>${p}</p></div><div>
+<div class="bar"><span>${n}</span><div style="--v:${v}">${v}%</div></div>
+<div class="bar etf"><span>Index ETF</span><div style="--v:${e}">${e}%</div></div></div></div>`).join('');
+
+const msg=$('msg'),first=msg.innerHTML,title=msg.querySelector('p').outerHTML;
+const show=(html,done)=>{msg.innerHTML=html;$('yes').hidden=$('no').hidden=done;$('again').hidden=!done;$(done?'again':'yes').focus({preventScroll:true})};
+$('yes').onclick=()=>show(title+'<p>Practice purchase recorded: 36 × NIFTYBEES at ₹270.00, ₹9,731.55 with charges. No real money was used.</p>',true);
+$('no').onclick=()=>show(title+'<p>Rejected. Nothing was bought this week.</p>',true);
+$('again').onclick=()=>show(first,false);
+$('copy').onclick=async()=>{
+let text='Copied';
+try{await navigator.clipboard.writeText($('cmd').textContent)}catch{getSelection().selectAllChildren($('cmd'));text='Selected. Press ⌘C'}
+$('copy').textContent=text;setTimeout(()=>$('copy').textContent='Copy commands',2500)};
+}
+</script>
+</body>
+</html>

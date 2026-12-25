@@ -105,6 +105,9 @@ Everything that runs day to day is Rust. Python is reserved for research and cha
 - [Architecture](docs/ARCHITECTURE.md): how it is built
 - [Roadmap](docs/ROADMAP.md): phases and pass conditions
 - [Open questions](docs/OPEN_QUESTIONS.md): what must be settled before real orders
+- [Message to Zerodha](docs/ZERODHA_MESSAGE.md): asks whether a script may place orders
+
+The landing page is [docs/index.html](docs/index.html), made for GitHub Pages.
 
 ## Data
 Past Nifty 100 members come from [marketcalls/india-index-pit-universe](https://github.com/marketcalls/india-index-pit-universe) (MIT licence). See [data/nifty100](data/nifty100/README.md). Prices are downloaded with your own Kite login and are not part of this repository.
