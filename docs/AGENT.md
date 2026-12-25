@@ -1,0 +1,32 @@
+# The agent
+
+**Status: planned for Phase 3. Nothing on this page is built yet.**
+
+Munshi will use Claude as an agent: it researches, chooses what is worth your attention and explains it. Fixed Rust code controls the money, and you make the final decision.
+
+## Who does what
+| The agent, by itself | Fixed Rust code | Only you |
+|---|---|---|
+| Researches shares, news and company results | Creates trades from tested rules | Approve a trade |
+| Drops weak proposals and explains the rest | Sets trade size and enforces every limit | Change a limit |
+| Reviews past trades | Re-checks price and risk before an order | Turn on live mode |
+| Suggests new rules to backtest | Sends the approved order and its stop-loss | Accept a new rule |
+
+## What the agent can use
+| Tool | Access |
+|---|---|
+| Prices, holdings and past proposals | Read |
+| News and company announcements | Read |
+| Drop or flag a proposal, with a reason | Write, logged |
+| Save a rule idea for backtesting | Write, logged |
+
+It has no tool to place, change or cancel an order, change a limit, approve a trade or read a secret.
+
+## Safety
+- **Text from the web is not trusted.** A news page could contain instructions meant to mislead the agent. The worst it should achieve is a bad explanation or a dropped proposal, never an order.
+- **Numbers come from Rust.** Price, size, stop and planned loss in a proposal are never written by the agent.
+- **Limits on use.** Each run has a cap on steps, time and cost. If it reaches one, the proposal arrives marked "no AI review".
+- **Everything is logged,** including dropped proposals, so you can check whether its choices helped.
+
+## Pass condition
+During paper trading, compare the trades the agent kept with those it dropped. If its choices do not help, keep the explanations and remove its power to drop trades.

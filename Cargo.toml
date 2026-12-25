@@ -1,0 +1,27 @@
+[package]
+name = "munshi"
+version = "0.1.0"
+edition = "2024"
+description = "Stock agent for Zerodha Kite that proposes trades, shows the risk and acts only with your approval"
+repository = "https://github.com/harshdotcom/munshi"
+readme = "README.md"
+publish = false
+
+[dependencies]
+anyhow = "1"
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+rpassword = "7"
+rusqlite = { version = "0.44", features = ["bundled"] }
+rust_decimal = { version = "1.43", features = ["serde-with-float"] }
+security-framework = "3.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+ureq = { version = "3.6", features = ["json"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
