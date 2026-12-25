@@ -20,9 +20,9 @@ If Kite holds less cash than the budget allows, the actual cash is the limit.
 
 ## Long-term part
 - Buys broad index ETFs once a week, using that week's long-term budget
-- Sends one approval request per weekly purchase
+- Asks once a week, on the first market day you answer. If you miss it, it asks again the next day
 - Has no stop-loss, because it is meant to be held through market falls
-- Which ETFs to use is still to be decided
+- Buys NIFTYBEES unless you choose another ETF in your settings
 
 ## Swing part
 - Looks at Nifty 100 shares after market close, using daily prices

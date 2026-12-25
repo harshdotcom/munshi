@@ -4,21 +4,24 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It is being
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: read-only.** Phase 1 (daily reports) works and is being checked against the Kite app. Phase 2 (backtest) is done: the first swing rule [failed](docs/BACKTEST.md), so swing trading is off. Munshi cannot place orders, and the agent is not built yet.
+> **Status: practice mode.** Munshi proposes a weekly index ETF purchase and simulates it after you approve. It cannot place real orders. The first swing rule [failed its backtest](docs/BACKTEST.md), so swing trading is off. The AI agent is not built yet.
 
 ## What works today
+- **Weekly proposal** on Telegram with Approve and Reject buttons, followed by a simulated purchase
+- **Holdings review:** size, profit and price trend of each share you own, next to the index
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
 - **Backtest:** tests a swing rule on past Nifty 100 prices, with charges, against holding an index ETF
-- **Read-only by design:** the code can run only a fixed list of Kite read commands
+- **No real orders by design:** the code can run only a fixed list of Kite read commands
 
 ## What is planned
 | Phase | What it adds |
 |---|---|
-| 1. Read-only | Daily summary, budget and reminder (built) |
+| 1. Read-only | Daily summary, budget and reminder (done) |
 | 2. Backtest | Swing rule tested on past prices (done; the rule failed) |
-| 3. Paper trading | The agent, Telegram approvals and simulated orders |
+| 3. Practice | Weekly ETF proposals, Telegram approvals and simulated orders (built, now being tried out) |
+| Alongside | [Stock research](docs/RESEARCH.md) and the AI agent |
 | 4. Small live | Real orders, each approved by you, with a small cap |
 | 5. Full use | Your full budget, then WhatsApp |
 
@@ -41,7 +44,7 @@ munshi telegram setup      # links your own Telegram bot
 munshi init                # creates your private settings file; edit it next
 munshi budget start        # optional; starts today and cannot be reset
 munshi summary             # compare this with the Kite app
-munshi schedule install    # weekday reminder 08:45, summary 16:15
+munshi schedule install    # weekdays: reminder 08:45, proposal 10:00, summary 16:15
 ```
 
 The scheduled times use your Mac's time zone, and the Mac must be awake.
@@ -54,6 +57,7 @@ The scheduled times use your Mac's time zone, and the Mac must be awake.
 | `budget.daily` | Rupees added on each trading day |
 | `budget.total` | Budget stops growing at this amount |
 | `budget.long_term_percent` | Share for long-term investing; the rest is for swing trades |
+| `long_term.etf` | NSE symbol of the index ETF to buy; NIFTYBEES by default |
 | `kite.path` | Full path to the Kite CLI, if it is not in the usual place |
 
 Changes apply to new trading days. To use Munshi without a budget, delete the `[budget]` section.
@@ -65,6 +69,9 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi check` | Shows whether Kite, Telegram and the budget are ready |
 | `munshi summary` | Prints today's summary |
 | `munshi summary --send` | Prints it and sends it to Telegram |
+| `munshi propose` | Sends this week's proposal and waits up to 30 minutes for your answer |
+| `munshi pause`, `munshi resume` | Stops or restarts proposals |
+| `munshi review` | Shows facts about the shares you own |
 | `munshi remind` | Sends a reminder if Kite needs a login |
 | `munshi prices download` | Saves daily prices since 2014 for the backtest |
 | `munshi backtest` | Tests the swing rule; see [Backtest](docs/BACKTEST.md) |
@@ -92,6 +99,7 @@ Everything that runs day to day is Rust. Python is reserved for research and cha
 - [Idea](docs/IDEA.md): how it should work day to day
 - [Agent](docs/AGENT.md): what the AI may and may not do
 - [Risk](docs/RISK.md): the money rules, and the source of truth for every limit
+- [Stock research](docs/RESEARCH.md): how Munshi will look for good stocks
 - [Backtest](docs/BACKTEST.md): how the swing rule is tested
 - [Architecture](docs/ARCHITECTURE.md): how it is built
 - [Roadmap](docs/ROADMAP.md): phases and pass conditions

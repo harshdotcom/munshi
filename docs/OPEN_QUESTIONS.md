@@ -8,8 +8,7 @@
 
 If the CLI is not allowed, only the executor needs to move to Kite Connect. That needs a static IP for orders. Zerodha lists a [free Personal plan and a ₹500/month plan with market data][api].
 
-## Decide before Phase 3
-- Which index ETFs should the long-term part buy?
+## Decide during Phase 3
 - Is a 30-minute approval window practical during your workday?
 - What is the monthly spending limit for Claude? On a small budget, even a small monthly fee can use up a large part of the returns.
 

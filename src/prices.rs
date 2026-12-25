@@ -167,7 +167,7 @@ fn fetch(kite: &Kite, token: u32, up_to: NaiveDate) -> Result<Vec<Bar>> {
 
 /// Kite sometimes repeats a day. Drops exact copies, and refuses days that
 /// disagree or are out of order.
-fn tidy(mut bars: Vec<Bar>) -> Result<Vec<Bar>> {
+pub(crate) fn tidy(mut bars: Vec<Bar>) -> Result<Vec<Bar>> {
     bars.dedup();
     if let Some(w) = bars.windows(2).find(|w| w[0].date >= w[1].date) {
         bail!(

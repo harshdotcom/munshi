@@ -2,6 +2,8 @@
 
 This file is the source of truth for every limit. The budget is enforced today. The trading limits will be built into the code before any orders, and neither AI nor a Telegram message can change them.
 
+**In use today (practice mode):** the budget, the 0.5% price limit, all approval rules and the kill switch. Swing trading is off, so its limits apply only in the backtest.
+
 ## Money limits
 | Rule | Value |
 |---|---|
@@ -43,7 +45,9 @@ Example: entry ₹1,200 and stop ₹1,140 risk ₹60 per share. The first limit 
 - Approving a swing buy also approves its stop-loss, which can later sell without asking again
 
 ## Kill switch
-Send `/stop` in Telegram. This blocks all new orders and cancels unfilled buy orders. Existing stop-losses stay active, because removing them would increase risk. Restarting needs a command on the Mac, not just a message.
+Send `/stop` in Telegram. This blocks all new orders and cancels unfilled buy orders. Existing stop-losses stay active, because removing them would increase risk. Restarting needs `munshi resume` on the Mac, not just a message.
+
+Wait for the reply "Paused". Munshi reads Telegram only while one of its jobs is running, and Telegram keeps unread messages for just 24 hours. `munshi pause` on the Mac always works at once. Even without a pause, nothing is bought unless you tap Approve.
 
 If Telegram or the Mac is unavailable, use the Kite app directly.
 

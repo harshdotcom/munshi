@@ -3,8 +3,8 @@
 //! Callers choose from the fixed read commands in [`Read`]. They cannot pass
 //! their own arguments, so Phase 1 has no route to an order.
 
-use chrono::NaiveDate;
-use rust_decimal::Decimal;
+use chrono::{NaiveDate, NaiveDateTime};
+use rust_decimal::{Decimal, prelude::ToPrimitive};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{
     collections::HashMap,
@@ -39,8 +39,10 @@ type Result<T> = std::result::Result<T, KiteError>;
 
 /// Every command this program can run. All are reads.
 #[derive(Debug, Clone, Copy)]
-enum Read {
+enum Read<'a> {
     Margins,
+    Holdings,
+    Quote(&'a str),
     PortfolioSummary,
     Gtts,
     Instruments,
@@ -51,10 +53,12 @@ enum Read {
     },
 }
 
-impl Read {
+impl Read<'_> {
     fn args(self) -> Vec<String> {
         let words: &[&str] = match self {
             Read::Margins => &["user", "margins"],
+            Read::Holdings => &["portfolio", "holdings"],
+            Read::Quote(_) => &["market", "quote"],
             Read::PortfolioSummary => &["portfolio", "summary"],
             Read::Gtts => &["gtt", "list"],
             Read::Instruments => &["market", "instruments", "--limit", "0"],
@@ -62,6 +66,9 @@ impl Read {
         };
         let mut args = vec!["--json".to_owned()];
         args.extend(words.iter().map(|w| (*w).to_owned()));
+        if let Read::Quote(symbol) = self {
+            args.push(format!("NSE:{symbol}"));
+        }
         if let Read::DailyCandles { token, from, to } = self {
             args.extend([
                 "--instrument-token".into(),
@@ -145,6 +152,52 @@ struct Instrument {
     instrument_token: u32,
 }
 
+/// The latest traded price of one instrument.
+#[derive(Debug, Clone, Copy)]
+pub struct Quote {
+    /// In paise.
+    pub price: i64,
+    /// In Indian time.
+    pub last_trade: Option<NaiveDateTime>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawQuote {
+    #[serde(with = "rust_decimal::serde::float")]
+    last_price: Decimal,
+    last_trade_time: Option<String>,
+}
+
+/// A share in your demat account.
+#[derive(Debug, Deserialize)]
+pub struct OwnedShare {
+    pub tradingsymbol: String,
+    pub instrument_token: u32,
+    pub average_price: f64,
+    pub last_price: f64,
+    quantity: i64,
+    t1_quantity: i64,
+    collateral_quantity: i64,
+    mtf: Option<Mtf>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Mtf {
+    quantity: i64,
+}
+
+impl OwnedShare {
+    /// All shares, counted the way the Kite CLI does.
+    pub fn quantity(&self) -> i64 {
+        let mtf = self.mtf.as_ref().map_or(0, |m| m.quantity);
+        self.quantity + self.t1_quantity + self.collateral_quantity + mtf
+    }
+
+    pub fn value(&self) -> f64 {
+        self.quantity() as f64 * self.last_price
+    }
+}
+
 /// One day of prices for one instrument.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bar {
@@ -187,6 +240,27 @@ impl Kite {
     /// Succeeds only when today's login works.
     pub fn check_session(&self) -> Result<()> {
         self.run::<serde_json::Value>(Read::Margins).map(|_| ())
+    }
+
+    pub fn holdings(&self) -> Result<Vec<OwnedShare>> {
+        self.run(Read::Holdings)
+    }
+
+    /// The latest price of an NSE symbol.
+    pub fn quote(&self, symbol: &str) -> Result<Quote> {
+        let mut quotes: HashMap<String, RawQuote> = self.run(Read::Quote(symbol))?;
+        let raw = quotes
+            .remove(&format!("NSE:{symbol}"))
+            .ok_or_else(|| KiteError::BadOutput(format!("no quote for {symbol}")))?;
+        let price = (raw.last_price * Decimal::ONE_HUNDRED).round().to_i64();
+        Ok(Quote {
+            price: price
+                .filter(|p| *p > 0)
+                .ok_or_else(|| KiteError::BadOutput(format!("no price for {symbol}")))?,
+            last_trade: raw
+                .last_trade_time
+                .and_then(|t| NaiveDateTime::parse_from_str(&t, "%Y-%m-%d %H:%M:%S").ok()),
+        })
     }
 
     pub fn portfolio_summary(&self) -> Result<PortfolioSummary> {
@@ -293,6 +367,8 @@ mod tests {
         let day = NaiveDate::from_ymd_opt(2026, 12, 24).unwrap();
         for read in [
             Read::Margins,
+            Read::Holdings,
+            Read::Quote("NIFTYBEES"),
             Read::PortfolioSummary,
             Read::Gtts,
             Read::Instruments,

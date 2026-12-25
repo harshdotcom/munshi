@@ -17,6 +17,8 @@ const EXAMPLE: &str = include_str!("../config.example.toml");
 pub struct Config {
     pub budget: Option<BudgetRules>,
     #[serde(default)]
+    long_term: LongTerm,
+    #[serde(default)]
     kite: KiteSettings,
 }
 
@@ -33,6 +35,12 @@ pub struct BudgetRules {
 #[serde(deny_unknown_fields)]
 struct KiteSettings {
     path: Option<PathBuf>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LongTerm {
+    etf: Option<String>,
 }
 
 impl BudgetRules {
@@ -63,8 +71,11 @@ impl BudgetRules {
 impl Config {
     /// Reads the settings. A missing file means no budget and default paths.
     pub fn load() -> Result<Self> {
-        let path = path()?;
-        match fs::read_to_string(&path) {
+        Self::read(&path()?)
+    }
+
+    pub fn read(path: &Path) -> Result<Self> {
+        match fs::read_to_string(path) {
             Ok(text) => Self::parse(&text).with_context(|| format!("check {}", path.display())),
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
@@ -76,7 +87,23 @@ impl Config {
         if let Some(budget) = &config.budget {
             budget.check()?;
         }
+        ensure!(
+            config
+                .etf()
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
+            "long_term.etf must be an NSE symbol such as NIFTYBEES"
+        );
         Ok(config)
+    }
+
+    /// The index ETF for long-term purchases.
+    pub fn etf(&self) -> &str {
+        self.long_term
+            .etf
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(crate::prices::BENCHMARK)
     }
 
     /// Background jobs have a minimal PATH, so this is always a full path.
@@ -135,6 +162,17 @@ mod tests {
         ] {
             assert!(Config::parse(&format!("[budget]\n{bad}")).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn etf_has_a_default_and_must_look_like_a_symbol() {
+        let etf = |s: &str| Config::parse(s).map(|c| c.etf().to_owned());
+        assert_eq!(etf("").unwrap(), "NIFTYBEES");
+        assert_eq!(
+            etf("[long_term]\netf = \"SETFNIF50\"").unwrap(),
+            "SETFNIF50"
+        );
+        assert!(etf("[long_term]\netf = \"nifty bees\"").is_err());
     }
 
     #[test]

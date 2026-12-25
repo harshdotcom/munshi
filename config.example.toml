@@ -11,8 +11,13 @@
 daily = 2000
 # Munshi stops adding budget when it reaches this total.
 total = 100000
-# Share of each day's budget for long-term investing. The rest is for swing trades.
-long_term_percent = 70
+# Share of each day's budget for long-term investing. The rest is for swing
+# trades, which are off because the first rule failed its backtest.
+long_term_percent = 100
+
+[long_term]
+# The index ETF to buy each week, as its NSE symbol.
+etf = "NIFTYBEES"
 
 # Optional. Set this only if the Kite CLI is not at ~/.local/bin/kite.
 # [kite]

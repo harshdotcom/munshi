@@ -22,7 +22,7 @@ impl Budget {
 }
 
 pub struct Ledger {
-    db: Connection,
+    pub(crate) db: Connection,
 }
 
 impl Ledger {
@@ -31,8 +31,11 @@ impl Ledger {
             .with_context(|| format!("cannot open the ledger at {}", path.display()))?;
         db.busy_timeout(Duration::from_secs(5))?;
         let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        match version {
-            0 => db.execute_batch(
+        if version > 2 {
+            bail!("the ledger is version {version}, which is newer than this program");
+        }
+        if version < 1 {
+            db.execute_batch(
                 "BEGIN IMMEDIATE;
                  CREATE TABLE IF NOT EXISTS settings (
                      key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
@@ -43,9 +46,34 @@ impl Ledger {
                      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) STRICT;
                  PRAGMA user_version = 1;
                  COMMIT;",
-            )?,
-            1 => {}
-            v => bail!("the ledger is version {v}, which is newer than this program"),
+            )?;
+        }
+        if version < 2 {
+            db.execute_batch(
+                "BEGIN IMMEDIATE;
+                 CREATE TABLE IF NOT EXISTS proposals (
+                     id INTEGER PRIMARY KEY,
+                     week TEXT NOT NULL, symbol TEXT NOT NULL,
+                     units INTEGER NOT NULL CHECK (units > 0),
+                     price INTEGER NOT NULL CHECK (price > 0),
+                     limit_price INTEGER NOT NULL CHECK (limit_price >= price),
+                     nonce TEXT NOT NULL UNIQUE,
+                     expires_at INTEGER NOT NULL,
+                     message_id INTEGER,
+                     state TEXT NOT NULL DEFAULT 'proposed' CHECK (state IN
+                         ('proposed', 'approved', 'filled', 'rejected', 'expired', 'blocked')),
+                     note TEXT,
+                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) STRICT;
+                 CREATE UNIQUE INDEX IF NOT EXISTS one_live_proposal_a_week ON proposals (week)
+                     WHERE state IN ('proposed', 'approved', 'filled', 'rejected');
+                 CREATE TABLE IF NOT EXISTS practice_orders (
+                     proposal_id INTEGER PRIMARY KEY REFERENCES proposals (id),
+                     price INTEGER NOT NULL CHECK (price > 0),
+                     charges INTEGER NOT NULL CHECK (charges >= 0),
+                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) STRICT;
+                 PRAGMA user_version = 2;
+                 COMMIT;",
+            )?;
         }
         Ok(Self { db })
     }
@@ -61,16 +89,25 @@ impl Ledger {
         Ok(())
     }
 
-    pub fn start_day(&self) -> Result<Option<NaiveDate>> {
-        let value: Option<String> = self
+    pub(crate) fn setting(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
             .db
-            .query_row(
-                "SELECT value FROM settings WHERE key = 'budget_start'",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?;
-        value
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()?)
+    }
+
+    pub(crate) fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.db.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            [key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn start_day(&self) -> Result<Option<NaiveDate>> {
+        self.setting("budget_start")?
             .map(|v| v.parse().context("the ledger has an invalid start date"))
             .transpose()
     }

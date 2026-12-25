@@ -8,13 +8,14 @@ use munshi::{
     ledger::Ledger,
     paths,
     prices::{self, Prices},
-    report, schedule, secrets,
-    telegram::{self, Bot},
+    report, review, schedule, secrets,
+    telegram::{self, Bot, Owner},
     universe::Universe,
+    weekly::{self, Messenger},
 };
-use std::time::Duration;
+use std::{fs::File, time::Duration};
 
-/// Read-only Kite monitor. It cannot place orders.
+/// Stock agent for Zerodha Kite. Practice mode: it cannot place real orders.
 #[derive(Parser)]
 #[command(version)]
 struct Cli {
@@ -36,6 +37,14 @@ enum Cmd {
     },
     /// Send a Telegram reminder if Kite needs a login
     Remind,
+    /// Send this week's practice purchase to Telegram and wait for your answer
+    Propose,
+    /// Stop new proposals
+    Pause,
+    /// Allow proposals again after a pause or /stop
+    Resume,
+    /// Show facts about the shares you own
+    Review,
     /// Manage your daily budget
     #[command(subcommand)]
     Budget(BudgetCmd),
@@ -90,7 +99,10 @@ fn main() -> Result<()> {
     }
     let loaded = Config::load().and_then(|c| Ok((c.kite_bin()?, c)));
     if let Err(e) = &loaded
-        && matches!(cli.command, Cmd::Summary { send: true } | Cmd::Remind)
+        && matches!(
+            cli.command,
+            Cmd::Summary { send: true } | Cmd::Remind | Cmd::Propose
+        )
     {
         // A scheduled run must never fail silently.
         notify(&format!("Munshi settings problem: {e:#}"))?;
@@ -100,8 +112,30 @@ fn main() -> Result<()> {
     match cli.command {
         Cmd::Init => unreachable!("handled above"),
         Cmd::Check => check(&kite, &config),
-        Cmd::Summary { send } => summary(&kite, &config, send),
-        Cmd::Remind => match kite.check_session() {
+        Cmd::Summary { send } => {
+            if send {
+                read_inbox();
+            }
+            summary(&kite, &config, send)
+        }
+        Cmd::Propose => propose(&kite, &config),
+        Cmd::Pause => {
+            ledger()?.set_paused(true)?;
+            println!("Paused. Run `munshi resume` to restart.");
+            Ok(())
+        }
+        Cmd::Resume => {
+            // Clears an old /stop first, so it cannot pause Munshi again later.
+            read_inbox();
+            ledger()?.set_paused(false)?;
+            println!("Proposals can start again.");
+            Ok(())
+        }
+        Cmd::Review => {
+            println!("{}", review::run(&kite, last_finished_day())?);
+            Ok(())
+        }
+        Cmd::Remind => match kite.check_session().inspect(|()| read_inbox()) {
             Ok(()) => Ok(()),
             Err(KiteError::NotLoggedIn) => notify(report::LOGIN_MESSAGE),
             Err(e) => {
@@ -123,15 +157,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Prices(PricesCmd::Download) => {
-            // Today's prices are final only after the market closes.
-            let now = report::now_ist();
-            let today = now.date_naive();
-            let up_to = if now.hour() >= 18 {
-                today
-            } else {
-                today - Days::new(1)
-            };
-            prices::download(&kite, &mut open_prices()?, up_to)
+            prices::download(&kite, &mut open_prices()?, last_finished_day())
         }
         Cmd::Backtest { final_test, total } => run_backtest(&config, final_test, total),
         Cmd::Telegram(TelegramCmd::Setup) => telegram_setup(),
@@ -140,6 +166,65 @@ fn main() -> Result<()> {
             schedule::install()
         }
         Cmd::Schedule(ScheduleCmd::Remove) => schedule::remove(),
+    }
+}
+
+/// Today's prices are final only after the market closes.
+fn last_finished_day() -> NaiveDate {
+    let now = report::now_ist();
+    let today = now.date_naive();
+    if now.hour() >= 18 {
+        today
+    } else {
+        today - Days::new(1)
+    }
+}
+
+/// Only one run at a time may read Telegram. Unlocks when dropped.
+fn inbox_lock() -> Result<Option<File>> {
+    let file = File::create(paths::data_dir()?.join("inbox.lock"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Picks up a /stop sent while Munshi was not running. Problems are printed,
+/// not returned, so they never prevent a summary or reminder.
+fn read_inbox() {
+    let read = || -> Result<()> {
+        let owner = linked_bot()?;
+        // If another run holds the lock, it is already reading.
+        match inbox_lock()? {
+            Some(_lock) => weekly::check_inbox(&ledger()?, &owner),
+            None => Ok(()),
+        }
+    };
+    if let Err(e) = read() {
+        eprintln!("could not read Telegram: {e:#}");
+    }
+}
+
+fn propose(kite: &Kite, config: &Config) -> Result<()> {
+    let owner = linked_bot()?;
+    let _lock = inbox_lock()?.context("another run is already waiting for your answer")?;
+    let result =
+        ledger().and_then(|mut l| weekly::run(kite, &mut l, &owner, config, &report::now_ist));
+    match result {
+        Ok(text) => {
+            println!("{text}");
+            Ok(())
+        }
+        Err(e) => {
+            owner.say(&match e.downcast_ref::<KiteError>() {
+                Some(KiteError::NotLoggedIn) => {
+                    format!("No proposal today. {}", report::LOGIN_MESSAGE)
+                }
+                _ => format!("Weekly proposal failed: {e:#}"),
+            })?;
+            Err(e)
+        }
     }
 }
 
@@ -178,7 +263,11 @@ fn run_backtest(config: &Config, final_test: bool, total: Option<u32>) -> Result
         (None, Some(r)) => r.total,
         (None, None) => anyhow::bail!("add --total, or a [budget] in your settings"),
     };
-    let swing_percent = rules.map_or(30, |r| 100 - r.long_term_percent);
+    // With swing trading off, test the share it used to have.
+    let swing_percent = match rules.map(|r| 100 - r.long_term_percent) {
+        None | Some(0) => 30,
+        Some(percent) => percent,
+    };
     let store = open_prices()?;
     let result = backtest::compare(
         &store.load()?,
@@ -252,17 +341,19 @@ fn summary(kite: &Kite, config: &Config, send: bool) -> Result<()> {
     }
 }
 
-fn linked_bot() -> Result<(Bot, i64)> {
+fn linked_bot() -> Result<Owner> {
     const HELP: &str = "not linked; run `munshi telegram setup`";
     let token = secrets::get(secrets::TELEGRAM_TOKEN)?.context(HELP)?;
     let chat = secrets::get(secrets::TELEGRAM_CHAT)?.context(HELP)?;
     let chat = chat.parse().context("the saved Telegram chat is invalid")?;
-    Ok((Bot::new(telegram::API, &token), chat))
+    Ok(Owner {
+        bot: Bot::new(telegram::API, &token),
+        id: chat,
+    })
 }
 
 fn notify(text: &str) -> Result<()> {
-    let (bot, chat) = linked_bot()?;
-    bot.send(chat, text)
+    linked_bot()?.say(text)
 }
 
 fn telegram_setup() -> Result<()> {
@@ -284,7 +375,7 @@ fn telegram_setup() -> Result<()> {
     let chat = bot.wait_for_code(&code, Duration::from_secs(180))?;
     bot.send(
         chat,
-        "Munshi is linked. It is read-only and cannot place orders.",
+        "Munshi is linked. It is in practice mode and cannot place real orders.",
     )?;
     secrets::set(secrets::TELEGRAM_TOKEN, token)?;
     secrets::set(secrets::TELEGRAM_CHAT, &chat.to_string())?;

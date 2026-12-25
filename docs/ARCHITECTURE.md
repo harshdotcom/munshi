@@ -19,7 +19,7 @@ Python reads exported price files and writes results. It never gets Kite access,
 | Telegram and Claude over HTTPS | `ureq` |
 | Secrets | `security-framework` (macOS Keychain) |
 
-Phase 1 has no async code because it does one thing at a time. Phase 3 can revisit that for approval buttons.
+There is no async code, because Munshi does one thing at a time.
 
 ## Flow
 
@@ -36,6 +36,8 @@ The budget counts days on which the NIFTY 50 traded, so holidays need no calenda
 
 Phase 2: `prices`, `universe`, `charges`, `strategy`, `risk` and `backtest`. See [BACKTEST.md](BACKTEST.md).
 
+Phase 3: `weekly`, `proposals`, `review` and the Telegram buttons. Purchases are simulated, and no code can send a real order.
+
 Modules below that are not named here are planned.
 
 ## Modules
@@ -50,7 +52,10 @@ Modules below that are not named here are planned.
 | `charges` | Zerodha's charges |
 | `backtest` | Replays the strategy and risk code on past prices |
 | `agent` | Runs Claude with read-only tools to research, explain, flag or veto. See [AGENT.md](AGENT.md) |
-| `notifier` | Shared interface: Telegram now, WhatsApp later |
+| `weekly` | Proposes the weekly ETF purchase, waits, checks again and records it |
+| `proposals` | Stores proposals and practice orders. The database allows one purchase a week |
+| `review` | Facts about current holdings |
+| `telegram` | Implements the `Messenger` interface, which WhatsApp can use later |
 | `executor` | Places orders. The only module that may pass `--confirm` |
 | `reconcile` | Compares our records with Kite and pauses on a mismatch |
 | `scheduler` | Runs the daily jobs through `launchd` on the Mac |

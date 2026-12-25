@@ -1,5 +1,6 @@
-//! Sends messages to one Telegram chat. Approval buttons come in Phase 3.
+//! Talks to one linked person on Telegram.
 
+use crate::weekly::{Event, Messenger};
 use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -33,6 +34,20 @@ pub struct Me {
 struct Update {
     update_id: i64,
     message: Option<Message>,
+    callback_query: Option<Press>,
+}
+
+/// A tap on a button.
+#[derive(Deserialize)]
+struct Press {
+    id: String,
+    from: User,
+    data: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct User {
+    id: i64,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +127,85 @@ impl Bot {
             );
         }
         reply.result.context("Telegram sent an empty reply")
+    }
+}
+
+/// The linked owner's private chat. In a private chat, the chat and the person
+/// have the same number, so taps and messages from anyone else are dropped.
+pub struct Owner {
+    pub bot: Bot,
+    pub id: i64,
+}
+
+impl Messenger for Owner {
+    fn say(&self, text: &str) -> Result<()> {
+        self.bot.send(self.id, text)
+    }
+
+    fn ask(&self, text: &str, nonce: &str) -> Result<i64> {
+        #[derive(Deserialize)]
+        struct Sent {
+            message_id: i64,
+        }
+        let button = |text: &str, action: &str| json!({"text": text, "callback_data": format!("{action}:{nonce}")});
+        let sent: Sent = self.bot.call(
+            "sendMessage",
+            &json!({
+                "chat_id": self.id,
+                "text": text,
+                "reply_markup": {"inline_keyboard": [[
+                    button("Approve", "approve"), button("Reject", "reject"),
+                ]]},
+            }),
+        )?;
+        Ok(sent.message_id)
+    }
+
+    fn finish(&self, message: i64, text: &str) -> Result<()> {
+        // Leaving out the keyboard removes the buttons.
+        self.bot
+            .call::<Value>(
+                "editMessageText",
+                &json!({"chat_id": self.id, "message_id": message, "text": text}),
+            )
+            .map(|_| ())
+    }
+
+    fn poll(&self, offset: i64, wait_seconds: i64) -> Result<(Vec<Event>, i64)> {
+        let updates: Vec<Update> = self.bot.call(
+            "getUpdates",
+            &json!({
+                "offset": offset,
+                "timeout": wait_seconds,
+                "allowed_updates": ["message", "callback_query"],
+            }),
+        )?;
+        let (mut events, mut next) = (Vec::new(), offset);
+        for update in updates {
+            next = next.max(update.update_id + 1);
+            if let Some(m) = update.message
+                && m.chat.id == self.id
+                && m.text
+                    .is_some_and(|t| t.trim().eq_ignore_ascii_case("/stop"))
+            {
+                events.push(Event::Stop);
+            }
+            if let Some(press) = update.callback_query
+                && press.from.id == self.id
+            {
+                // Only stops the button's spinner, so a failure does not matter.
+                let _ = self.bot.call::<Value>(
+                    "answerCallbackQuery",
+                    &json!({"callback_query_id": press.id}),
+                );
+                match press.data.as_deref().and_then(|d| d.split_once(':')) {
+                    Some(("approve", nonce)) => events.push(Event::Approve(nonce.to_owned())),
+                    Some(("reject", nonce)) => events.push(Event::Reject(nonce.to_owned())),
+                    _ => {}
+                }
+            }
+        }
+        Ok((events, next))
     }
 }
 

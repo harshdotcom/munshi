@@ -2,6 +2,7 @@ use crate::{
     config::BudgetRules,
     kite::{Kite, KiteError, PortfolioSummary},
     ledger::{Budget, Ledger},
+    weekly::money,
 };
 use anyhow::Result;
 use chrono::{DateTime, FixedOffset, Utc};
@@ -37,7 +38,30 @@ pub fn daily(
     }
     // Without a [budget] section, the summary leaves the budget out.
     let budget = rules.map(|r| Ok::<_, anyhow::Error>((r, ledger.budget()?)));
-    Ok(render(&portfolio, gtts, budget.transpose()?, warning, now))
+    let mut text = render(&portfolio, gtts, budget.transpose()?, warning, now);
+    for held in ledger.practice_holdings()? {
+        let _ = write!(
+            text,
+            "\n\nPractice: {} × {}, cost {}",
+            held.units,
+            held.symbol,
+            money(held.cost)
+        );
+        // The rest of the summary is still useful without this price.
+        match kite.quote(&held.symbol) {
+            Ok(q) => {
+                let _ = write!(text, ", now {}", money(held.units * q.price));
+            }
+            Err(e) => {
+                let _ = write!(text, " (price unavailable: {e})");
+            }
+        }
+    }
+    if ledger.is_paused()? {
+        text.push_str("\n\nProposals are paused. Run `munshi resume` on your Mac to restart.");
+    }
+    text.push_str("\n\nPractice mode: no real orders can be placed.");
+    Ok(text)
 }
 
 fn render(
@@ -97,8 +121,7 @@ fn render(
     if let Some(w) = warning {
         let _ = write!(s, "\nWarning: {w}\n");
     }
-    s.push_str("\nRead-only: no orders can be placed.");
-    s
+    s.trim_end().to_owned()
 }
 
 fn signed(v: Decimal) -> String {
