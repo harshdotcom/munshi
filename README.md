@@ -112,5 +112,8 @@ The landing page is [docs/index.html](docs/index.html), made for GitHub Pages.
 ## Data
 Past Nifty 100 members come from [marketcalls/india-index-pit-universe](https://github.com/marketcalls/india-index-pit-universe) (MIT licence). See [data/nifty100](data/nifty100/README.md). Prices are downloaded with your own Kite login and are not part of this repository.
 
+## Contact
+Built by Harsh Jha: [LinkedIn](https://www.linkedin.com/in/harshjha-iiti/), [GitHub](https://github.com/harshdotcom). Project page: [harshdotcom.github.io/munshi](https://harshdotcom.github.io/munshi/).
+
 ## Disclaimer
 This is a personal project. It is not affiliated with or endorsed by Zerodha, and it is not financial advice. Trading can lose money, and stop-losses do not guarantee a price.
