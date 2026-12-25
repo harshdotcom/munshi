@@ -12,7 +12,7 @@ In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
-- **Backtest:** tests a swing rule on past Nifty 100 prices, with charges, against holding an index ETF
+- **Backtests:** test two rules on past Nifty 100 prices, with charges, against holding an index ETF
 - **No real orders by design:** the code can run only a fixed list of Kite read commands
 
 ## What is planned
@@ -75,6 +75,7 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi remind` | Sends a reminder if Kite needs a login |
 | `munshi prices download` | Saves daily prices since 2014 for the backtest |
 | `munshi backtest` | Tests the swing rule; see [Backtest](docs/BACKTEST.md) |
+| `munshi backtest --rule strongest` | Tests the 10 strongest shares; see [Stock research](docs/RESEARCH.md) |
 | `munshi schedule remove` | Stops the weekday jobs |
 
 ## Privacy and security

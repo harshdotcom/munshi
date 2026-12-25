@@ -1,4 +1,6 @@
-# Backtest
+# Backtest of the swing rule
+
+The second rule, which ranks shares by strength, is in [RESEARCH.md](RESEARCH.md).
 
 The backtest asks one question: after costs, would the swing rule have beaten simply holding an index ETF (NIFTYBEES)? If not, Munshi stays long-term only.
 

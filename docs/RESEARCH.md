@@ -7,7 +7,7 @@ Nobody can reliably know in advance which shares will do well. This workflow aim
 | Step | What happens | Status |
 |---|---|---|
 | 1. Check what you own | `munshi review` shows size, profit and price trend for each holding, next to the index | Built |
-| 2. Test a ranking method | Rank the Nifty 100 by a fixed rule, hold the top shares, and compare with the ETF | Next |
+| 2. Test a ranking method | Rank the Nifty 100 by a fixed rule, hold the top shares, and compare with the ETF | Passed the first period narrowly; final test not run |
 | 3. Check the company | The [agent](AGENT.md) reads results, debt and announcements, and lists the risks with sources | Planned |
 | 4. Shortlist | A few names, each with reasons for and against. You decide | Planned |
 | 5. Practice | Simulated purchases, compared with the ETF for at least six months | Planned |
@@ -26,6 +26,29 @@ Exact details, also fixed before the first run:
 - Include charges and slippage, using the same data and periods as the [swing test](BACKTEST.md)
 
 It passes only if it beats the ETF after costs in 2015 to 2021 and then in the unused 2022 to 2026 period. If it fails, the answer is to keep buying the ETF. Each extra method tried makes a lucky pass more likely, so every attempt is recorded, including failures.
+
+### Result, 2015 to 2021
+Run on 25 December 2026, after the rule was committed. A separate program written in Python gave the same final value and number of trades.
+
+| | Top 10, ₹2,00,000 | Top 10, ₹10,00,000 | Index ETF |
+|---|---|---|---|
+| Return per year, after charges | 13.8% | 13.9% | 12.1% |
+| Worst fall | 42.0% | 42.0% | 36.3% |
+| Trades | 144 | 144 | 1 |
+
+**It passed, but this is weak evidence:**
+- **Uneven:** it beat the ETF in 5 of 7 years, but was about 12 points behind in 2018 and 19 points behind in 2020.
+- **Tax can remove the advantage.** Frequent selling is taxed sooner and often at the higher short-term rate. A rough estimate for a small account puts both at about 12% a year after tax.
+- **Dividends** from the ten shares are not counted, which understates them somewhat.
+- **Missing companies:** 3.4% of member days have no prices, which may flatter the result.
+
+Nothing may change in the rule before the final test on 2022 to 2026. To run it, once: `munshi backtest --rule strongest --final`.
+
+### Attempts so far
+| Rule | 2015 to 2021 | Final test |
+|---|---|---|
+| Swing breakouts | [Failed](BACKTEST.md) | Not run |
+| 10 strongest, quarterly | Passed narrowly | Not run |
 
 ## Step 3: what is still missing
 Kite provides prices, not company accounts. Before building this step we need a reliable source for results and announcements that allows automated use.
