@@ -15,11 +15,11 @@ If the CLI is not allowed, only the executor needs to move to Kite Connect. That
 ## Decide before Phase 3
 - Which index ETFs should the long-term part buy?
 - Is a 30-minute approval window practical during your workday?
-- What is the monthly spending limit for Claude? On ₹50,000, even ₹100 a month costs 2.4% a year.
+- What is the monthly spending limit for Claude? On a small budget, even a small monthly fee can use up a large part of the returns.
 
 ## Check in Phase 1
 - Zerodha allows [one active CLI session][help]. Does using the terminal app interrupt Munshi?
-- What are the exact charges on a ₹5,000 buy and sell?
+- What are the exact charges on a typical swing buy and sell?
 - Which records are needed for tax?
 
 ## Answered

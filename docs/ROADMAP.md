@@ -8,8 +8,8 @@ Each phase starts only after you say so and the previous one has passed.
 | **1. Read-only** (built, being checked) | Kite wrapper, budget ledger, Telegram daily summary | Matches the Kite app for 5 trading days |
 | **2. Backtest** | Long-term and swing rules on past data | Swing beats a Nifty index ETF after costs, on data not used to tune it |
 | **3. Paper trading** | Full approval flow, simulated fills, [the agent](AGENT.md) | 8 weeks with no duplicate orders or limit breaches |
-| **4. Small live** | Real orders with a ₹10,000 cap, long-term first | 4 clean weeks |
-| **5. Full use** | ₹50,000 cap, then WhatsApp | Monthly review |
+| **4. Small live** | Real orders capped at 20% of the total budget, long-term first | 4 clean weeks |
+| **5. Full use** | The full budget, then WhatsApp | Monthly review |
 
 ## Before Phase 4
 Every item marked "blocks live orders" in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) must be closed, including Zerodha's written answer.

@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use munshi::{
+    config::{self, Config},
     kite::{Kite, KiteError},
     ledger::Ledger,
     paths, report, schedule, secrets,
@@ -18,6 +19,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Create your private settings file
+    Init,
     /// Check the Kite login, Telegram link and budget
     Check,
     /// Show today's portfolio and budget
@@ -28,7 +31,7 @@ enum Cmd {
     },
     /// Send a Telegram reminder if Kite needs a login
     Remind,
-    /// Manage the ₹1,000 daily budget
+    /// Manage your daily budget
     #[command(subcommand)]
     Budget(BudgetCmd),
     /// Link your Telegram bot
@@ -59,10 +62,22 @@ enum ScheduleCmd {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let kite = Kite::new(paths::kite_bin()?, Duration::from_secs(60));
+    if let Cmd::Init = cli.command {
+        return init();
+    }
+    let loaded = Config::load().and_then(|c| Ok((c.kite_bin()?, c)));
+    if let Err(e) = &loaded
+        && matches!(cli.command, Cmd::Summary { send: true } | Cmd::Remind)
+    {
+        // A scheduled run must never fail silently.
+        notify(&format!("Munshi settings problem: {e:#}"))?;
+    }
+    let (kite_bin, config) = loaded?;
+    let kite = Kite::new(kite_bin, Duration::from_secs(60));
     match cli.command {
-        Cmd::Check => check(&kite),
-        Cmd::Summary { send } => summary(&kite, send),
+        Cmd::Init => unreachable!("handled above"),
+        Cmd::Check => check(&kite, &config),
+        Cmd::Summary { send } => summary(&kite, &config, send),
         Cmd::Remind => match kite.check_session() {
             Ok(()) => Ok(()),
             Err(KiteError::NotLoggedIn) => notify(report::LOGIN_MESSAGE),
@@ -72,9 +87,16 @@ fn main() -> Result<()> {
             }
         },
         Cmd::Budget(BudgetCmd::Start) => {
+            let rules = config
+                .budget
+                .context("no [budget] in your settings; run `munshi init` and edit the file")?;
             let today = report::now_ist().date_naive();
             ledger()?.start(today)?;
-            println!("Budget starts {today}. It adds ₹1,000 per trading day, up to ₹50,000.");
+            println!(
+                "Budget starts {today}. It adds {} per trading day, up to {}.",
+                report::rupees(rules.daily.into()),
+                report::rupees(rules.total.into())
+            );
             Ok(())
         }
         Cmd::Telegram(TelegramCmd::Setup) => telegram_setup(),
@@ -86,11 +108,25 @@ fn main() -> Result<()> {
     }
 }
 
+fn init() -> Result<()> {
+    let path = config::path()?;
+    ensure!(
+        !path.exists(),
+        "you already have settings at {}; edit that file",
+        path.display()
+    );
+    config::create(&path)?;
+    println!("Created {}", path.display());
+    println!("The amounts in it are examples. Change them to yours:");
+    println!("  open -e \"{}\"", path.display());
+    Ok(())
+}
+
 fn ledger() -> Result<Ledger> {
     Ledger::open(&paths::data_dir()?.join("munshi.db"))
 }
 
-fn check(kite: &Kite) -> Result<()> {
+fn check(kite: &Kite, config: &Config) -> Result<()> {
     let session = kite.check_session();
     println!(
         "Kite:     {}",
@@ -108,16 +144,18 @@ fn check(kite: &Kite) -> Result<()> {
     );
     println!(
         "Budget:   {}",
-        match ledger()?.start_day()? {
-            Some(day) => format!("started {day}"),
-            None => "not started; run `munshi budget start`".to_owned(),
+        match (config.budget, ledger()?.start_day()?) {
+            (None, _) => "not set; optional, see `munshi init`".to_owned(),
+            (Some(_), Some(day)) => format!("started {day}"),
+            (Some(_), None) => "not started; run `munshi budget start`".to_owned(),
         }
     );
     session.map_err(Into::into)
 }
 
-fn summary(kite: &Kite, send: bool) -> Result<()> {
-    let result = ledger().and_then(|mut l| report::daily(kite, &mut l, report::now_ist()));
+fn summary(kite: &Kite, config: &Config, send: bool) -> Result<()> {
+    let result =
+        ledger().and_then(|mut l| report::daily(kite, &mut l, config.budget, report::now_ist()));
     match result {
         Ok(text) => {
             println!("{text}");

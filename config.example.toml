@@ -1,0 +1,19 @@
+# Munshi settings.
+#
+# `munshi init` copies this file to:
+#   ~/Library/Application Support/munshi/config.toml
+# Edit that copy. It stays on your Mac and is never part of the repository.
+
+# Optional. Remove this whole section if you do not want a budget.
+# The amounts below are only examples. Use whole rupees, without commas.
+[budget]
+# Added on each day the market trades.
+daily = 2000
+# Munshi stops adding budget when it reaches this total.
+total = 100000
+# Share of each day's budget for long-term investing. The rest is for swing trades.
+long_term_percent = 70
+
+# Optional. Set this only if the Kite CLI is not at ~/.local/bin/kite.
+# [kite]
+# path = "/full/path/to/kite"

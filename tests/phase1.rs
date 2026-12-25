@@ -2,6 +2,7 @@
 
 use chrono::{DateTime, FixedOffset, NaiveDate};
 use munshi::{
+    config::BudgetRules,
     kite::{Kite, KiteError},
     ledger::Ledger,
     report,
@@ -23,6 +24,12 @@ const SUMMARY: &str = r#"{"holdings":{"invested":173989.5,"current":365502.15,
   "gainers":[{"instrument":"NSE:AARON","day_pnl":600.6}],
   "losers":[{"instrument":"BSE:SBIN","day_pnl":-63.2}]},
   "available_equity_margin":99725.05000000002,"open_positions":1,"pending_orders":2}"#;
+
+const RULES: BudgetRules = BudgetRules {
+    daily: 200,
+    total: 1_000,
+    long_term_percent: 60,
+};
 
 fn fake(body: &str) -> (TempDir, Kite) {
     let dir = tempfile::tempdir().unwrap();
@@ -62,8 +69,8 @@ fn daily_summary_shows_portfolio_and_budget() {
     );
     let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
     ledger.start(day(24)).unwrap();
-    report::daily(&kite, &mut ledger, now()).unwrap();
-    let text = report::daily(&kite, &mut ledger, now()).unwrap();
+    report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
+    let text = report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
     for want in [
         "Mon 28 Dec 2026, 16:15 IST",
         "Holdings: ₹3,65,502.15",
@@ -73,11 +80,19 @@ fn daily_summary_shows_portfolio_and_budget() {
         "Pending orders: 2",
         "Active GTTs: 1",
         "BSE:SBIN: -₹63.20",
-        "₹2,000.00 of ₹50,000.00 (2 trading days)",
+        "₹400.00 of ₹1,000.00 (2 trading days)",
         "1 holding(s) could not be valued",
     ] {
         assert!(text.contains(want), "missing {want:?} in:\n{text}");
     }
+}
+
+#[test]
+fn without_budget_settings_the_summary_leaves_it_out() {
+    let (_dir, kite) = healthy("exit 1");
+    let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
+    let text = report::daily(&kite, &mut ledger, None, now()).unwrap();
+    assert!(text.contains("Holdings:") && !text.to_lowercase().contains("budget"));
 }
 
 #[test]
@@ -87,7 +102,7 @@ fn a_candle_failure_is_reported_and_adds_no_budget() {
     );
     let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
     ledger.start(day(24)).unwrap();
-    let text = report::daily(&kite, &mut ledger, now()).unwrap();
+    let text = report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
     assert!(text.contains("Budget not updated: Kite returned NetworkException"));
     assert_eq!(ledger.budget().unwrap().unwrap().days, 0);
 }

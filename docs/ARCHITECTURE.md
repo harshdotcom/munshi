@@ -30,13 +30,14 @@ scheduler -> strategy -> risk -> agent -> notifier -> your approval
 ```
 
 ## Built in Phase 1
-`kite`, `ledger` (budget only), Telegram messages, the daily report and scheduling. The Kite module has a fixed list of read commands and no way to pass `--confirm`. The other modules below are planned.
+`config`, `kite`, `ledger` (budget only), Telegram messages, the daily report and scheduling. The Kite module has a fixed list of read commands and no way to pass `--confirm`. The other modules below are planned.
 
 The budget counts days on which the NIFTY 50 traded, so holidays need no calendar and missed days catch up.
 
 ## Modules
 | Module | Job |
 |---|---|
+| `config` | Reads each person's private settings and refuses invalid ones |
 | `kite` | The only code that runs the Kite CLI. Reads JSON and handles errors |
 | `ledger` | Tracks budget, positions, profit and loss, and charges |
 | `strategy` | Turns prices into proposals. Never sees credentials |

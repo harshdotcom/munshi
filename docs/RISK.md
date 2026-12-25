@@ -1,36 +1,38 @@
 # Risk rules
 
-This file is the source of truth for every limit. Code enforces these limits, and neither AI nor a Telegram message can change them.
+This file is the source of truth for every limit. The budget is enforced today. The trading limits will be built into the code before any orders, and neither AI nor a Telegram message can change them.
 
 ## Money limits
 | Rule | Value |
 |---|---|
-| New budget | ₹1,000 per trading day |
-| Total budget | ₹50,000 |
-| Split | ₹700 long-term, ₹300 swing |
-| Largest swing position | ₹5,000 |
+| New budget | `budget.daily` per trading day |
+| Total budget | `budget.total` |
+| Split | `budget.long_term_percent` long-term, the rest swing |
+| Largest swing position | 10% of total budget |
 | Open swing positions | 3 |
-| Planned loss per swing trade | ₹250 |
-| Planned loss across open swing trades | ₹750 |
-| Daily halt | ₹500 swing loss in one day: no new swing buys that day |
-| Full stop | ₹3,000 total swing loss: swing buys pause until you review |
+| Planned loss per swing trade | 0.5% of total budget |
+| Planned loss across open swing trades | 1.5% of total budget |
+| Daily halt | Swing loss of 1% of total budget in one day: no new swing buys that day |
+| Full stop | Total swing loss of 6% of total budget: swing buys pause until you review |
 
-At the full ₹50,000, the split is ₹35,000 long-term and ₹15,000 swing.
+The first three rows come from your private [settings](../config.example.toml). The others are defaults for the planned trading phases.
+
+For example, with a total budget of ₹1,00,000, the largest swing position is ₹10,000 and the planned loss per trade is ₹500. The examples below use this budget.
 
 **Daily loss** is today's change in swing profit or loss, including open positions. **Total loss** is measured since the last review, also including open positions. Planned loss excludes charges, which every proposal shows separately.
 
 ## How swing size is set
 Quantity is the smallest of these, rounded down:
-- ₹250 ÷ (entry price − stop price)
-- ₹5,000 ÷ entry price
+- Planned loss limit ÷ (entry price − stop price)
+- Largest position ÷ entry price
 - What the available swing budget, cash and remaining open-risk limit allow
 
-Example: entry ₹1,200 and stop ₹1,140 risk ₹60 per share. The first limit gives 4, the second gives 4, so it buys 4 shares with a planned loss of ₹240. If the answer is 0, there is no trade.
+Example: entry ₹1,200 and stop ₹1,140 risk ₹60 per share. The first limit gives 8, the second gives 8, so it buys 8 shares with a planned loss of ₹480. If the answer is 0, there is no trade.
 
 ## What these limits cannot do
-- **A stop-loss does not guarantee the price.** If a share opens far below the stop, the loss can be much larger than ₹250, and a limit order may not fill at all.
+- **A stop-loss does not guarantee the price.** If a share opens far below the stop, the loss can be much larger than planned, and a limit order may not fill at all.
 - **The daily and full stops block new buys.** They do not sell what you hold.
-- **Long-term ETFs can fall sharply.** A 30% market fall would take about ₹10,500 off ₹35,000.
+- **Long-term ETFs can fall sharply.** A 30% market fall would take about ₹21,000 off ₹70,000.
 
 ## Approval rules
 - Only your Telegram account can approve

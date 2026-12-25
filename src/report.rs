@@ -1,7 +1,7 @@
 use crate::{
+    config::BudgetRules,
     kite::{Kite, KiteError, PortfolioSummary},
     ledger::{Budget, Ledger},
-    limits::TOTAL_BUDGET,
 };
 use anyhow::Result;
 use chrono::{DateTime, FixedOffset, Utc};
@@ -16,27 +16,34 @@ pub fn now_ist() -> DateTime<FixedOffset> {
 }
 
 /// Reads Kite, brings the budget up to date and writes the daily message.
-pub fn daily(kite: &Kite, ledger: &mut Ledger, now: DateTime<FixedOffset>) -> Result<String> {
+pub fn daily(
+    kite: &Kite,
+    ledger: &mut Ledger,
+    rules: Option<BudgetRules>,
+    now: DateTime<FixedOffset>,
+) -> Result<String> {
     let portfolio = kite.portfolio_summary()?;
     let gtts = kite.active_gtts()?;
     let mut warning = None;
-    if let Some(start) = ledger.start_day()? {
+    if let (Some(start), Some(rules)) = (ledger.start_day()?, rules) {
         let today = now.date_naive();
         if start <= today {
             match kite.trading_days(start, today) {
-                Ok(days) => ledger.accrue(&days)?,
+                Ok(days) => ledger.accrue(&days, &rules)?,
                 Err(e @ KiteError::NotLoggedIn) => return Err(e.into()),
                 Err(e) => warning = Some(format!("Budget not updated: {e}")),
             }
         }
     }
-    Ok(render(&portfolio, gtts, ledger.budget()?, warning, now))
+    // Without a [budget] section, the summary leaves the budget out.
+    let budget = rules.map(|r| Ok::<_, anyhow::Error>((r, ledger.budget()?)));
+    Ok(render(&portfolio, gtts, budget.transpose()?, warning, now))
 }
 
 fn render(
     p: &PortfolioSummary,
     gtts: usize,
-    budget: Option<Budget>,
+    budget: Option<(BudgetRules, Option<Budget>)>,
     warning: Option<String>,
     now: DateTime<FixedOffset>,
 ) -> String {
@@ -66,18 +73,19 @@ fn render(
         }
     }
     match budget {
-        Some(b) => {
+        Some((rules, Some(b))) => {
             let _ = write!(
                 s,
                 "\nMunshi budget: {} of {} ({} trading days)\n  Long-term: {}\n  Swing: {}\n",
                 rupees(b.total().into()),
-                rupees(TOTAL_BUDGET.into()),
+                rupees(rules.total.into()),
                 b.days,
                 rupees(b.long_term.into()),
                 rupees(b.swing.into()),
             );
         }
-        None => s.push_str("\nMunshi budget: not started\n"),
+        Some((_, None)) => s.push_str("\nMunshi budget: not started\n"),
+        None => {}
     }
     if h.excluded > 0 {
         let _ = write!(

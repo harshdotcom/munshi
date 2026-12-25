@@ -18,11 +18,3 @@ pub fn data_dir() -> Result<PathBuf> {
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))?;
     Ok(dir)
 }
-
-/// The Kite CLI. Background jobs have a minimal PATH, so use its full path.
-pub fn kite_bin() -> Result<PathBuf> {
-    match std::env::var_os("MUNSHI_KITE_BIN") {
-        Some(path) => Ok(PathBuf::from(path)),
-        None => Ok(home()?.join(".local/bin/kite")),
-    }
-}

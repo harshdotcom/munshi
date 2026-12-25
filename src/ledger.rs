@@ -1,8 +1,8 @@
 //! Tracks how much budget Munshi has been given. All amounts are whole
 //! rupees until real purchases are recorded in a later phase.
 
-use crate::limits::{DAILY_LONG_TERM, DAILY_SWING, TOTAL_BUDGET};
-use anyhow::{Context, Result, bail, ensure};
+use crate::config::BudgetRules;
+use anyhow::{Context, Result, bail};
 use chrono::NaiveDate;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::{path::Path, time::Duration};
@@ -76,8 +76,11 @@ impl Ledger {
     }
 
     /// Adds one day's budget for each trading day not yet counted. Running it
-    /// again for the same days changes nothing, and it never passes the cap.
-    pub fn accrue(&mut self, trading_days: &[NaiveDate]) -> Result<()> {
+    /// again for the same days changes nothing, and it never passes the total.
+    ///
+    /// Days after the total is reached are saved as zero. Raising the total
+    /// later then adds budget from that day on, not for every day missed.
+    pub fn accrue(&mut self, trading_days: &[NaiveDate], rules: &BudgetRules) -> Result<()> {
         let start = self.start_day()?.context("the budget has not started")?;
         let mut days: Vec<_> = trading_days.iter().filter(|d| **d >= start).collect();
         days.sort();
@@ -85,13 +88,16 @@ impl Ledger {
             .db
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         for day in days {
+            let given: i64 = tx.query_row(
+                "SELECT COALESCE(SUM(long_term + swing), 0) FROM budget_entries",
+                [],
+                |r| r.get(0),
+            )?;
+            let (long_term, swing) = rules.split((rules.total - given).clamp(0, rules.daily));
             tx.execute(
-                "INSERT INTO budget_entries (day, long_term, swing)
-                 SELECT ?1, ?2, ?3
-                 WHERE (SELECT COALESCE(SUM(long_term + swing), 0) FROM budget_entries)
-                       + ?2 + ?3 <= ?4
+                "INSERT INTO budget_entries (day, long_term, swing) VALUES (?1, ?2, ?3)
                  ON CONFLICT (day) DO NOTHING",
-                params![day.to_string(), DAILY_LONG_TERM, DAILY_SWING, TOTAL_BUDGET],
+                params![day.to_string(), long_term, swing],
             )?;
         }
         tx.commit()?;
@@ -104,7 +110,7 @@ impl Ledger {
         };
         let budget = self.db.query_row(
             "SELECT COUNT(*), COALESCE(SUM(long_term), 0), COALESCE(SUM(swing), 0)
-             FROM budget_entries",
+             FROM budget_entries WHERE long_term + swing > 0",
             [],
             |r| {
                 Ok(Budget {
@@ -115,10 +121,6 @@ impl Ledger {
                 })
             },
         )?;
-        ensure!(
-            budget.total() <= TOTAL_BUDGET,
-            "the ledger exceeds the budget cap"
-        );
         Ok(Some(budget))
     }
 }
@@ -127,40 +129,96 @@ impl Ledger {
 mod tests {
     use super::*;
 
+    const RULES: BudgetRules = BudgetRules {
+        daily: 200,
+        total: 1_000,
+        long_term_percent: 60,
+    };
+
     fn day(n: u64) -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 12, 1).unwrap() + chrono::Days::new(n)
     }
 
-    fn ledger() -> Ledger {
-        Ledger::open(Path::new(":memory:")).unwrap()
+    fn days(count: u64) -> Vec<NaiveDate> {
+        (0..count).map(day).collect()
+    }
+
+    fn started() -> Ledger {
+        let ledger = Ledger::open(Path::new(":memory:")).unwrap();
+        ledger.start(day(0)).unwrap();
+        ledger
+    }
+
+    fn total(ledger: &Ledger) -> i64 {
+        ledger.budget().unwrap().unwrap().total()
     }
 
     #[test]
     fn counts_each_trading_day_once() {
-        let mut l = ledger();
+        let mut l = Ledger::open(Path::new(":memory:")).unwrap();
         l.start(day(1)).unwrap();
-        l.accrue(&[day(0), day(1), day(2)]).unwrap();
-        l.accrue(&[day(2), day(1), day(4)]).unwrap();
+        l.accrue(&[day(0), day(1), day(2)], &RULES).unwrap();
+        l.accrue(&[day(2), day(1), day(4)], &RULES).unwrap();
         let b = l.budget().unwrap().unwrap();
-        assert_eq!((b.days, b.long_term, b.swing), (3, 2_100, 900));
+        assert_eq!((b.days, b.long_term, b.swing), (3, 360, 240));
     }
 
     #[test]
-    fn stops_exactly_at_the_cap() {
-        let mut l = ledger();
-        l.start(day(0)).unwrap();
-        for count in [49, 50, 51, 80] {
-            l.accrue(&(0..count).map(day).collect::<Vec<_>>()).unwrap();
-            let total = l.budget().unwrap().unwrap().total();
-            assert_eq!(total, (count as i64 * 1_000).min(50_000));
+    fn stops_exactly_at_the_total() {
+        let mut l = started();
+        for count in [4, 5, 6, 20] {
+            l.accrue(&days(count), &RULES).unwrap();
+            assert_eq!(total(&l), (count as i64 * 200).min(1_000));
         }
+        assert_eq!(l.budget().unwrap().unwrap().days, 5);
+    }
+
+    #[test]
+    fn last_day_adds_only_what_is_left() {
+        let mut l = started();
+        let rules = BudgetRules {
+            daily: 300,
+            ..RULES
+        };
+        l.accrue(&days(10), &rules).unwrap();
+        let b = l.budget().unwrap().unwrap();
+        assert_eq!((b.days, b.total()), (4, 1_000));
+    }
+
+    #[test]
+    fn raising_the_total_does_not_pay_for_missed_days() {
+        let mut l = started();
+        l.accrue(&days(20), &RULES).unwrap();
+        let raised = BudgetRules {
+            total: 5_000,
+            ..RULES
+        };
+        l.accrue(&days(20), &raised).unwrap();
+        assert_eq!(total(&l), 1_000);
+        l.accrue(&days(21), &raised).unwrap();
+        assert_eq!(total(&l), 1_200);
+    }
+
+    #[test]
+    fn lowering_the_total_keeps_what_was_given() {
+        let mut l = started();
+        l.accrue(&days(4), &RULES).unwrap();
+        l.accrue(
+            &days(8),
+            &BudgetRules {
+                total: 500,
+                ..RULES
+            },
+        )
+        .unwrap();
+        assert_eq!(total(&l), 800);
     }
 
     #[test]
     fn start_date_cannot_be_reset() {
-        let mut l = ledger();
+        let mut l = Ledger::open(Path::new(":memory:")).unwrap();
         assert!(l.budget().unwrap().is_none());
-        assert!(l.accrue(&[day(0)]).is_err());
+        assert!(l.accrue(&[day(0)], &RULES).is_err());
         l.start(day(0)).unwrap();
         assert!(l.start(day(5)).is_err());
     }
@@ -171,11 +229,8 @@ mod tests {
         let path = dir.path().join("t.db");
         let mut l = Ledger::open(&path).unwrap();
         l.start(day(0)).unwrap();
-        l.accrue(&[day(0)]).unwrap();
+        l.accrue(&[day(0)], &RULES).unwrap();
         drop(l);
-        assert_eq!(
-            Ledger::open(&path).unwrap().budget().unwrap().unwrap().days,
-            1
-        );
+        assert_eq!(total(&Ledger::open(&path).unwrap()), 200);
     }
 }
