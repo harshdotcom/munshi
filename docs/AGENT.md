@@ -1,6 +1,6 @@
 # The agent
 
-**Status: planned as part of [stock research](RESEARCH.md). Nothing on this page is built yet.** The weekly ETF purchase does not need it.
+**Status: two small parts are built.** Claude explains the monthly report (steps 1 and 2 below) and chooses the news for the daily market email. Both are off until you turn them on, have no tools, and lose any sentence with a number that Munshi did not supply. Everything else on this page is planned as part of [stock research](RESEARCH.md).
 
 Munshi will use Claude as an agent: it researches, chooses what is worth your attention and explains it. Fixed Rust code controls the money, and you make the final decision.
 

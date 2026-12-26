@@ -126,6 +126,15 @@ impl Ledger {
         Ok(())
     }
 
+    /// A small saved value, such as the day an email was last sent.
+    pub fn note(&self, key: &str) -> Result<Option<String>> {
+        self.setting(key)
+    }
+
+    pub fn set_note(&self, key: &str, value: &str) -> Result<()> {
+        self.set_setting(key, value)
+    }
+
     pub fn start_day(&self) -> Result<Option<NaiveDate>> {
         self.setting("budget_start")?
             .map(|v| v.parse().context("the ledger has an invalid start date"))

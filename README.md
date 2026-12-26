@@ -4,13 +4,15 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It turns yo
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: practice mode.** Once a week, Munshi reminds you of the plan you set, with your own ETF and budget, and simulates the purchase after you approve. It cannot place real orders. None of the four share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10, weekly dips and trend](docs/RESEARCH.md)), so share ideas are for optional practice with simulated money only. The AI agent is not built yet.
+> **Status: practice mode.** Once a week, Munshi reminds you of the plan you set, with your own ETF and budget, and simulates the purchase after you approve. It cannot place real orders. None of the four share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10, weekly dips and trend](docs/RESEARCH.md)), so share ideas are for optional practice with simulated money only. Claude can explain the monthly report and choose news stories, if you turn it on. It never decides a trade.
 
 ## What works today
 - **Weekly plan reminder** on Telegram for the ETF you chose, with Approve and Reject buttons, followed by a simulated purchase
 - **Swing practice**, optional: shows whether the market is up, and sends at most one simulated trade a week with its price, size, stop-loss and reason to sell
 - **Wealth report** once a month on Telegram: money added, profit, growth next to the index ETF, and holdings that are too large
 - **Holdings review:** size, profit and price trend of each share you own, next to the index
+- **Daily market email**, optional: index and sector moves, the long-term direction and five Indian market news stories with links
+- **Explanations by Claude**, optional: the monthly report in simple words, using your Claude plan or an API key
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
@@ -49,7 +51,7 @@ munshi telegram setup      # links your own Telegram bot
 munshi init                # creates your private settings file; edit it next
 munshi budget start        # optional; starts today and cannot be reset
 munshi summary             # compare this with the Kite app
-munshi schedule install    # weekdays: reminder 08:45, swing 09:20, weekly plan 10:00, summary 16:15
+munshi schedule install    # weekdays: reminder 08:45, swing 09:20, plan 10:00, summary 16:15, email 18:30
 ```
 
 The scheduled times use your Mac's time zone, and the Mac must be awake.
@@ -63,6 +65,8 @@ The scheduled times use your Mac's time zone, and the Mac must be awake.
 | `budget.total` | Budget stops growing at this amount |
 | `budget.long_term_percent` | Share for long-term investing; the rest is for swing practice. 100 turns it off |
 | `long_term.etf` | NSE symbol of the ETF you choose. There is no default, and no weekly plan until you set it |
+| `ai.use` | How to reach Claude, first choice first: `"subscription"`, `"key"` or both. Empty turns AI off |
+| `ai.path` | Full path to Claude Code, if it is not at `~/.local/bin/claude` |
 | `kite.path` | Full path to the Kite CLI, if it is not in the usual place |
 
 Changes apply to new trading days. To use Munshi without a budget, delete the `[budget]` section.
@@ -72,6 +76,11 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 |---|---|
 | `munshi init` | Creates your settings file; never overwrites one |
 | `munshi check` | Shows whether Kite, Telegram and the budget are ready |
+| `munshi ai key` | Saves a Claude API key in Keychain, after testing it |
+| `munshi ai check` | Tests each way you chose to reach Claude |
+| `munshi email setup` | Saves your email account and app password in Keychain, after sending a test email |
+| `munshi email preview` | Prints the daily email without sending it |
+| `munshi email send` | Sends it, once a day. Add `--again` to repeat |
 | `munshi summary` | Prints today's summary |
 | `munshi summary --send` | Prints it and sends it to Telegram |
 | `munshi propose` | Sends this week's plan and waits up to 30 minutes for your answer |
@@ -91,10 +100,14 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 
 ## Privacy and security
 - Munshi never asks for your Kite password or 2FA code. You log in through the Kite CLI.
-- The Telegram bot token and chat ID are stored in macOS Keychain.
+- The Telegram bot token and chat ID, email account and app password, and Claude API key are stored in macOS Keychain.
 - Your settings and budget database stay on your Mac, in `~/Library/Application Support/munshi`.
 - Each person runs their own copy with their own Kite login and Telegram bot. There is no shared server.
 - Summaries pass through Telegram's servers and include your portfolio totals.
+- The daily email holds only public market figures and news, not your holdings.
+- With AI on, Claude gets public market figures and news items each day, and percentage results once a month. It never gets rupee amounts, share names or your account details from Munshi.
+- Claude runs through [Claude Code](https://code.claude.com/docs) with no tools, so text in a news story cannot make it do anything. Use your own sign-in, for yourself only.
+- An API key is used only when `"key"` is in `ai.use`, with a limit of $0.25 for each request.
 
 ## Development
 ```bash

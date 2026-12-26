@@ -24,3 +24,10 @@ etf = ""
 # Optional. Set this only if the Kite CLI is not at ~/.local/bin/kite.
 # [kite]
 # path = "/full/path/to/kite"
+
+# Optional. Lets Claude explain the monthly report and choose news stories.
+# It is tried in this order, and an empty list turns it off:
+#   "subscription"  the Claude plan you are signed in to in Claude Code
+#   "key"           an API key saved with `munshi ai key`, billed separately
+[ai]
+use = []

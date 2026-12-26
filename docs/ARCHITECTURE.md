@@ -16,7 +16,10 @@ Python reads exported price files and writes results. It never gets Kite access,
 | Kite JSON | `serde`, `serde_json` |
 | Database | `rusqlite` (SQLite) |
 | Money | `rust_decimal` |
-| Telegram and Claude over HTTPS | `ureq` |
+| Telegram and news feeds over HTTPS | `ureq` |
+| Claude | The Claude Code program, which can use a Claude plan or an API key |
+| Reading news feeds | `rss` |
+| Email | `lettre` |
 | Secrets | `security-framework` (macOS Keychain) |
 
 There is no async code, because Munshi does one thing at a time.

@@ -1,10 +1,13 @@
 //! Munshi, a stock agent for Zerodha Kite. Nothing here can place a real order.
+pub mod ai;
 pub mod backtest;
 pub mod charges;
 pub mod config;
+pub mod digest;
+pub mod email;
 pub mod kite;
 pub mod ledger;
-
+pub mod news;
 pub mod paths;
 pub mod prices;
 pub mod progress;

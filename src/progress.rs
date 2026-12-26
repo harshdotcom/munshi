@@ -4,7 +4,10 @@
 //! the price change of the shares held at the first one, so adding or taking
 //! out money is not mistaken for profit or loss.
 
-use crate::{kite::Kite, ledger::Ledger, prices::BENCHMARK, report::rupees, weekly::money};
+use crate::{
+    ai::Ai, config::Config, kite::Kite, ledger::Ledger, prices::BENCHMARK, report::rupees,
+    weekly::money,
+};
 use anyhow::Result;
 use chrono::{DateTime, Datelike, FixedOffset, NaiveDate};
 use rust_decimal::{Decimal, prelude::FromPrimitive};
@@ -192,6 +195,81 @@ fn signed(v: f64) -> String {
     format!("{sign}{}", amount(v))
 }
 
+/// Growth and profit of the shares since the first snapshot, without counting
+/// money added or taken out.
+fn measure(history: &[Snapshot], odd: &mut Vec<String>) -> (f64, f64) {
+    let (mut growth, mut profit) = (1.0, 0.0);
+    for pair in history.windows(2) {
+        let start = pair[0].value();
+        if start > 0.0 {
+            let end = carried(&pair[0], &pair[1], odd);
+            growth *= end / start;
+            profit += end - start;
+        }
+    }
+    (growth, profit)
+}
+
+const INSTRUCTIONS: &str = "Explain these investment results to a beginner in simple words, in at \
+most 5 short sentences. Compare them with the index ETF. If there are few finished trades, say that \
+it is too early to judge the rule. Write numbers as digits, exactly as given, and never calculate \
+or add a number. Never say what to buy or sell, how much to invest or what will happen next.";
+
+/// Percentages only: no rupee amounts and no names of shares.
+fn facts(ledger: &Ledger, config: &Config) -> Result<Option<String>> {
+    let history = ledger.snapshots()?;
+    let (Some(first), Some(last)) = (history.first(), history.last()) else {
+        return Ok(None);
+    };
+    let (growth, _) = measure(&history, &mut Vec::new());
+    let mut s = format!(
+        "Period: {} to {}\nOwn shares: {:+.1}%\nIndex ETF: {:+.1}%\n",
+        first.day.format("%-d %b %Y"),
+        last.day.format("%-d %b %Y"),
+        (growth - 1.0) * 100.0,
+        (last.index / first.index - 1.0) * 100.0,
+    );
+    let days = ledger.swing_days()?;
+    if let (Some((pot, _)), Some(start), Some(end)) =
+        (crate::swing::account(config), days.first(), days.last())
+    {
+        let sales = ledger.sales()?;
+        let _ = write!(
+            s,
+            "Swing practice with simulated money, {} to {}: {:+.1}%\nIndex ETF in that time: \
+             {:+.1}%\nFinished swing trades: {}, of which {} made a profit\n",
+            start.day.format("%-d %b %Y"),
+            end.day.format("%-d %b %Y"),
+            end.profit as f64 / pot as f64 * 100.0,
+            (end.index_close / start.index_close - 1.0) * 100.0,
+            sales.len(),
+            sales.iter().filter(|x| x.profit > 0).count(),
+        );
+    }
+    Ok(Some(s))
+}
+
+/// Claude's explanation of the monthly report, or `None` with nothing to say.
+pub fn explain(ledger: &Ledger, config: &Config, ai: &Ai) -> Result<Option<String>> {
+    let Some(facts) = facts(ledger, config)? else {
+        return Ok(None);
+    };
+    let schema = serde_json::json!({
+        "type": "object", "additionalProperties": false, "required": ["explanation"],
+        "properties": {"explanation": {"type": "string"}}
+    });
+    let answer = ai.ask(INSTRUCTIONS, &facts, &schema)?;
+    let text = answer["explanation"].as_str().unwrap_or_default().trim();
+    anyhow::ensure!(!text.is_empty(), "the explanation was empty");
+    anyhow::ensure!(
+        crate::ai::only_known_numbers(text, &facts),
+        "the explanation had a number that is not in the report"
+    );
+    Ok(Some(format!(
+        "In simple words (written by Claude, which can be wrong)\n\n{text}"
+    )))
+}
+
 fn render(history: &[Snapshot]) -> String {
     let (Some(first), Some(last)) = (history.first(), history.last()) else {
         return "No holdings saved yet.".into();
@@ -209,15 +287,7 @@ fn render(history: &[Snapshot]) -> String {
     if history.len() < 2 {
         s.push_str("\nThis is the starting point. Growth is measured from today.\n");
     } else {
-        let (mut growth, mut profit) = (1.0, 0.0);
-        for pair in history.windows(2) {
-            let start = pair[0].value();
-            if start > 0.0 {
-                let end = carried(&pair[0], &pair[1], &mut odd);
-                growth *= end / start;
-                profit += end - start;
-            }
-        }
+        let (growth, profit) = measure(history, &mut odd);
         let index = last.index / first.index;
         let _ = write!(
             s,
@@ -281,6 +351,46 @@ mod tests {
         for w in wanted {
             assert!(text.contains(w), "missing {w:?} in:\n{text}");
         }
+    }
+
+    #[test]
+    fn claude_sees_only_percentages_and_cannot_add_numbers() {
+        use std::{fs, os::unix::fs::PermissionsExt, time::Duration};
+        let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
+        for s in [
+            snapshot("2026-12-28", 200.0, &[("SECRETCO", 10, 100.0, 900.0)]),
+            snapshot("2027-01-29", 210.0, &[("SECRETCO", 20, 110.0, 2_000.0)]),
+        ] {
+            ledger.save_snapshot(&s).unwrap();
+        }
+        let config = Config::default();
+        let facts = facts(&ledger, &config).unwrap().unwrap();
+        has(&facts, &["Own shares: +10.0%", "Index ETF: +5.0%"]);
+        assert!(
+            !facts.contains('₹') && !facts.contains("SECRETCO"),
+            "{facts}"
+        );
+
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("claude");
+        let says = |text: &str| {
+            let reply = serde_json::json!({
+                "is_error": false, "structured_output": {"explanation": text}
+            });
+            fs::write(&bin, format!("#!/bin/sh\ncat <<'X'\n{reply}\nX\n")).unwrap();
+            fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
+            let ai = Ai {
+                bin: bin.clone(),
+                order: vec![crate::ai::Access::Subscription],
+                key: None,
+                timeout: Duration::from_secs(5),
+            };
+            explain(&ledger, &config, &ai)
+        };
+        let good = says("Your shares rose 10%, and the ETF rose 5%.").unwrap();
+        has(&good.unwrap(), &["written by Claude", "rose 10%"]);
+        assert!(says("You are 7% ahead.").is_err());
+        assert!(says(" ").is_err());
     }
 
     #[test]
