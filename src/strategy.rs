@@ -40,6 +40,10 @@ fn average_range(bars: &[Bar]) -> Option<f64> {
 
 /// Buy when a share in a long-term uptrend closes above its 20-day high.
 pub fn entry(history: &[Bar]) -> Option<Entry> {
+    breakout(history, STOP_RANGES)
+}
+
+fn breakout(history: &[Bar], stop_ranges: f64) -> Option<Entry> {
     let (today, before) = history.split_last()?;
     let trend = average_close(history, TREND_DAYS)?;
     let high = before[before.len().checked_sub(BREAKOUT_DAYS)?..]
@@ -49,7 +53,7 @@ pub fn entry(history: &[Bar]) -> Option<Entry> {
     if today.close <= trend || today.close <= high {
         return None;
     }
-    let stop = today.close - STOP_RANGES * average_range(history)?;
+    let stop = today.close - stop_ranges * average_range(history)?;
     let past = history[history.len().checked_sub(STRENGTH_DAYS + 1)?].close;
     (stop > 0.0 && stop < today.close).then_some(Entry {
         price: today.close,
@@ -65,6 +69,47 @@ pub fn should_exit(history: &[Bar], bought_at: f64, days_held: usize) -> bool {
     };
     let trend_ended = average_close(history, EXIT_DAYS).is_some_and(|avg| today.close < avg);
     trend_ended || (days_held >= PATIENCE_DAYS && today.close <= bought_at)
+}
+
+const TREND_STOP_RANGES: f64 = 3.0;
+
+/// Which way the index ETF is moving.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Market {
+    Up,
+    Mixed,
+    Down,
+}
+
+/// Compares the index ETF with its 50-day and 200-day averages. `None` if
+/// there are too few prices to tell.
+pub fn market(index: &[Bar]) -> Option<Market> {
+    let long = average_close(index, TREND_DAYS)?;
+    let price_above = index.last()?.close > long;
+    let average_above = average_close(index, EXIT_DAYS)? > long;
+    Some(match (price_above, average_above) {
+        (true, true) => Market::Up,
+        (false, false) => Market::Down,
+        _ => Market::Mixed,
+    })
+}
+
+/// The breakout signal, with room for the stop to follow the price.
+pub fn trend_entry(history: &[Bar]) -> Option<Entry> {
+    breakout(history, TREND_STOP_RANGES)
+}
+
+/// The stop after today's close. It follows the highest close up and never
+/// moves down.
+pub fn moving_stop(history: &[Bar], highest_close: f64, stop: f64) -> f64 {
+    average_range(history).map_or(stop, |range| {
+        stop.max(highest_close - TREND_STOP_RANGES * range)
+    })
+}
+
+/// Sell a trade that has gone nowhere. Its stop handles everything else.
+pub fn trend_exit(close: f64, bought_at: f64, days_held: usize) -> bool {
+    days_held >= PATIENCE_DAYS && close <= bought_at
 }
 
 const DIP_DAYS: usize = 10;
@@ -189,6 +234,30 @@ mod tests {
         let mut crash = rising;
         crash.push(150.0); // also below the 200-day average
         assert_eq!(dip_entry(&bars(crash)), None);
+    }
+
+    #[test]
+    fn market_direction_needs_both_averages() {
+        let line = |f: &dyn Fn(f64) -> f64| bars((0..200).map(|i| f(f64::from(i))));
+        assert_eq!(market(&line(&|i| 100.0 + i)), Some(Market::Up));
+        assert_eq!(market(&line(&|i| 400.0 - i)), Some(Market::Down));
+        let mut fell = line(&|i| 100.0 + i);
+        fell.last_mut().unwrap().close = 50.0;
+        assert_eq!(market(&fell), Some(Market::Mixed));
+        assert_eq!(market(&fell[1..]), None);
+    }
+
+    #[test]
+    fn the_stop_follows_the_price_up_but_never_down() {
+        // Every daily range is 2, so three ranges are 6.
+        let flat = bars(std::iter::repeat_n(100.0, 20));
+        assert_eq!(moving_stop(&flat, 110.0, 90.0), 104.0);
+        assert_eq!(moving_stop(&flat, 100.0, 97.0), 97.0);
+        assert_eq!(moving_stop(&flat[..5], 110.0, 90.0), 90.0);
+        let e = trend_entry(&flat_then(105.0)).unwrap();
+        assert!((e.stop - (105.0 - 3.0 * 32.0 / 14.0)).abs() < 1e-9);
+        assert!(trend_exit(100.0, 100.0, 30));
+        assert!(!trend_exit(100.0, 100.0, 29) && !trend_exit(100.1, 100.0, 90));
     }
 
     #[test]

@@ -16,7 +16,10 @@ Python reads exported price files and writes results. It never gets Kite access,
 | Kite JSON | `serde`, `serde_json` |
 | Database | `rusqlite` (SQLite) |
 | Money | `rust_decimal` |
-| Telegram and Claude over HTTPS | `ureq` |
+| Telegram, news feeds, NSE and IBJA closing prices over HTTPS | `ureq` |
+| Claude | The Claude Code program, which can use a Claude plan or an API key |
+| Reading news feeds | `rss` |
+| Email | `lettre` |
 | Secrets | `security-framework` (macOS Keychain) |
 
 There is no async code, because Munshi does one thing at a time.
@@ -106,4 +109,4 @@ rejected / expired      blocked    unknown   part-filled / cancelled / rejected 
 | `events` | Append-only log of every decision and error |
 
 ## Secrets
-The Telegram bot token and Claude API key go in macOS Keychain, never in this folder. The Kite CLI manages its own session. Munshi never reads or logs it.
+The Telegram bot token and Claude API key go in macOS Keychain, never in this folder. The email account goes there too, unless the owner puts it in a private `.env` file in the data folder. The Kite CLI manages its own session. Munshi never reads or logs it.

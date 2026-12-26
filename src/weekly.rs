@@ -14,7 +14,7 @@ use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveTime, TimeZone};
 use rust_decimal::Decimal;
 use std::thread;
 
-type Time = DateTime<FixedOffset>;
+pub(crate) type Time = DateTime<FixedOffset>;
 
 const ANSWER_MINUTES: i64 = 30;
 /// A price older than this means the market is closed or the feed is stuck.
@@ -54,7 +54,7 @@ fn receive(ledger: &Ledger, chat: &dyn Messenger, wait: i64) -> Result<Vec<Event
     if events.contains(&Event::Stop) {
         ledger.set_paused(true)?;
         chat.say(
-            "Paused. No weekly plan messages or orders. To restart, run on your Mac: munshi resume",
+            "Paused. No new purchases or ideas. Stop-losses of practice trades keep working. To restart, run on your Mac: munshi resume",
         )?;
     }
     if next != old {
@@ -193,19 +193,30 @@ fn create(
     }
 }
 
-fn wait_for_answer(
-    kite: &Kite,
-    ledger: &mut Ledger,
+/// How a proposal ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Answer {
+    Approved,
+    Rejected,
+    Expired,
+    Stopped,
+}
+
+/// Saves an answer if it belongs to the proposal, and says whether it did.
+type Record<'a> = &'a dyn Fn(&Ledger, &str, bool, i64) -> Result<bool>;
+
+/// Waits for the owner to answer one proposal.
+pub(crate) fn wait(
+    ledger: &Ledger,
     chat: &dyn Messenger,
-    p: &Proposal,
+    expires_at: i64,
     clock: &dyn Fn() -> Time,
-) -> Result<String> {
+    record: Record,
+) -> Result<Answer> {
     loop {
-        let left = p.expires_at - clock().timestamp();
+        let left = expires_at - clock().timestamp();
         if left <= 0 {
-            let text = "Expired. Nothing was bought.";
-            ledger.close(p.id, Closed::Expired, text)?;
-            return Ok(text.into());
+            return Ok(Answer::Expired);
         }
         let events = match receive(ledger, chat, left.min(POLL_SECONDS)) {
             Ok(events) => events,
@@ -218,9 +229,7 @@ fn wait_for_answer(
         };
         // Stop wins over an approval that arrives with it.
         if ledger.is_paused()? {
-            let text = "Stopped. Nothing was bought.";
-            ledger.close(p.id, Closed::Blocked, text)?;
-            return Ok(text.into());
+            return Ok(Answer::Stopped);
         }
         for event in events {
             let (nonce, approve) = match &event {
@@ -228,22 +237,38 @@ fn wait_for_answer(
                 Event::Reject(n) => (n, false),
                 Event::Stop => continue,
             };
-            if !ledger.answer(p.id, nonce, approve, clock().timestamp())? {
-                continue;
+            if record(ledger, nonce, approve, clock().timestamp())? {
+                return Ok(if approve {
+                    Answer::Approved
+                } else {
+                    Answer::Rejected
+                });
             }
-            if !approve {
-                return Ok("Rejected. Nothing was bought this week.".into());
-            }
-            return match buy(kite, ledger, p, clock)? {
-                Ok(done) => Ok(done),
-                Err(reason) => {
-                    let text = format!("Not bought: {reason}");
-                    ledger.close(p.id, Closed::Blocked, &text)?;
-                    Ok(text)
-                }
-            };
         }
     }
+}
+
+fn wait_for_answer(
+    kite: &Kite,
+    ledger: &mut Ledger,
+    chat: &dyn Messenger,
+    p: &Proposal,
+    clock: &dyn Fn() -> Time,
+) -> Result<String> {
+    let answer = wait(ledger, chat, p.expires_at, clock, &|l, nonce, yes, now| {
+        l.answer(p.id, nonce, yes, now)
+    })?;
+    let (how, text) = match answer {
+        Answer::Rejected => return Ok("Rejected. Nothing was bought this week.".into()),
+        Answer::Expired => (Closed::Expired, "Expired. Nothing was bought.".to_owned()),
+        Answer::Stopped => (Closed::Blocked, "Stopped. Nothing was bought.".to_owned()),
+        Answer::Approved => match buy(kite, ledger, p, clock)? {
+            Ok(done) => return Ok(done),
+            Err(reason) => (Closed::Blocked, format!("Not bought: {reason}")),
+        },
+    };
+    ledger.close(p.id, how, &text)?;
+    Ok(text)
 }
 
 /// Checks everything again, then records the practice order.
@@ -285,7 +310,7 @@ fn buy(
 
 /// True if this traded in the last few minutes of normal market hours.
 /// This also covers holidays, when the last trade is from an earlier day.
-fn is_live(quote: &Quote, now: Time) -> bool {
+pub(crate) fn is_live(quote: &Quote, now: Time) -> bool {
     let time = |h, m| NaiveTime::from_hms_opt(h, m, 0).expect("valid time");
     let open = (time(9, 15)..time(15, 30)).contains(&now.time());
     let traded = quote

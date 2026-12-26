@@ -1,4 +1,4 @@
-//! Telegram details in the macOS Keychain. They are never written to disk here.
+//! Passwords and keys in the macOS Keychain. They are never written to disk here.
 
 use anyhow::{Context, Result};
 use security_framework::passwords::{get_generic_password, set_generic_password};
@@ -9,6 +9,8 @@ const NOT_FOUND: i32 = -25300;
 
 pub const TELEGRAM_TOKEN: &str = "telegram-bot-token";
 pub const TELEGRAM_CHAT: &str = "telegram-chat-id";
+pub const AI_KEY: &str = "claude-api-key";
+pub const EMAIL: &str = "email-account";
 
 pub fn get(name: &str) -> Result<Option<String>> {
     match get_generic_password(SERVICE, name) {

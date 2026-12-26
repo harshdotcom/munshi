@@ -12,7 +12,8 @@ daily = 2000
 # Munshi stops adding budget when it reaches this total.
 total = 100000
 # Share of each day's budget for long-term investing. The rest is for swing
-# trades, which are off because the first rule failed its backtest.
+# practice, with simulated money. 100 turns it off. No swing rule has passed
+# its backtest.
 long_term_percent = 100
 
 [long_term]
@@ -23,3 +24,10 @@ etf = ""
 # Optional. Set this only if the Kite CLI is not at ~/.local/bin/kite.
 # [kite]
 # path = "/full/path/to/kite"
+
+# Optional. Lets Claude explain the monthly report and choose news stories.
+# It is tried in this order, and an empty list turns it off:
+#   "subscription"  the Claude plan you are signed in to in Claude Code
+#   "key"           an API key saved with `munshi ai key`, billed separately
+[ai]
+use = []

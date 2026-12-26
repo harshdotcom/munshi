@@ -1,6 +1,6 @@
 # The idea
 
-Munshi reads your own data and reminds you of the plan you set, with the cost and risk. You tap Approve or Reject. The swing parts below are off, because no rule has passed its tests.
+Munshi reads your own data and reminds you of the plan you set, with the cost and risk. You tap Approve or Reject. The swing parts below run only with simulated money, because no rule has passed its tests.
 
 ## A normal trading day
 | When | What happens | Your part |
@@ -31,7 +31,7 @@ If Kite holds less cash than the budget allows, the actual cash is the limit.
 - Proposes a sale when the trend ends or the trade goes nowhere
 - Starts only once the swing budget can pay for one full-size position
 
-This rule **failed its [backtest](BACKTEST.md)**, so swing trading is off. It can return only if a different rule passes.
+This rule **failed its [backtest](BACKTEST.md)**, and so did [a later one](RESEARCH.md#third-swing-rule-trend-with-a-market-check), which swing practice uses with simulated money.
 
 ## What AI does
 | Claude can | Claude cannot |

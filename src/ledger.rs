@@ -31,7 +31,7 @@ impl Ledger {
             .with_context(|| format!("cannot open the ledger at {}", path.display()))?;
         db.busy_timeout(Duration::from_secs(5))?;
         let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 3 {
+        if version > 4 {
             bail!("the ledger is version {version}, which is newer than this program");
         }
         if version < 1 {
@@ -92,6 +92,9 @@ impl Ledger {
                  COMMIT;",
             )?;
         }
+        if version < 4 {
+            db.execute_batch(crate::swing_book::TABLES)?;
+        }
         Ok(Self { db })
     }
 
@@ -121,6 +124,15 @@ impl Ledger {
             [key, value],
         )?;
         Ok(())
+    }
+
+    /// A small saved value, such as the day an email was last sent.
+    pub fn note(&self, key: &str) -> Result<Option<String>> {
+        self.setting(key)
+    }
+
+    pub fn set_note(&self, key: &str, value: &str) -> Result<()> {
+        self.set_setting(key, value)
     }
 
     pub fn start_day(&self) -> Result<Option<NaiveDate>> {

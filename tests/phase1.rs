@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, FixedOffset, NaiveDate};
 use munshi::{
-    config::BudgetRules,
+    config::{BudgetRules, Config},
     kite::{Kite, KiteError},
     ledger::Ledger,
     prices::Prices,
@@ -62,6 +62,12 @@ fn day(d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, d).unwrap()
 }
 
+fn settings(budget: Option<BudgetRules>) -> Config {
+    let mut config = Config::default();
+    config.budget = budget;
+    config
+}
+
 #[test]
 fn daily_summary_shows_portfolio_and_budget() {
     // 25 December is a holiday and 26-27 a weekend, so only two days count.
@@ -70,8 +76,8 @@ fn daily_summary_shows_portfolio_and_budget() {
     );
     let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
     ledger.start(day(24)).unwrap();
-    report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
-    let text = report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
+    report::daily(&kite, &mut ledger, &settings(Some(RULES)), now()).unwrap();
+    let text = report::daily(&kite, &mut ledger, &settings(Some(RULES)), now()).unwrap();
     for want in [
         "Mon 28 Dec 2026, 16:15 IST",
         "Holdings: ₹3,65,502.15",
@@ -92,7 +98,7 @@ fn daily_summary_shows_portfolio_and_budget() {
 fn without_budget_settings_the_summary_leaves_it_out() {
     let (_dir, kite) = healthy("exit 1");
     let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
-    let text = report::daily(&kite, &mut ledger, None, now()).unwrap();
+    let text = report::daily(&kite, &mut ledger, &settings(None), now()).unwrap();
     assert!(text.contains("Holdings:") && !text.to_lowercase().contains("budget"));
 }
 
@@ -103,7 +109,7 @@ fn a_candle_failure_is_reported_and_adds_no_budget() {
     );
     let mut ledger = Ledger::open(Path::new(":memory:")).unwrap();
     ledger.start(day(24)).unwrap();
-    let text = report::daily(&kite, &mut ledger, Some(RULES), now()).unwrap();
+    let text = report::daily(&kite, &mut ledger, &settings(Some(RULES)), now()).unwrap();
     assert!(text.contains("Budget not updated: Kite returned NetworkException"));
     assert_eq!(ledger.budget().unwrap().unwrap().days, 0);
 }

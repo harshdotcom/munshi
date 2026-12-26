@@ -1,6 +1,6 @@
 //! Personal settings. They live in the user's data folder, not the repository.
 
-use crate::paths;
+use crate::{ai::Access, paths};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{
@@ -20,6 +20,8 @@ pub struct Config {
     long_term: LongTerm,
     #[serde(default)]
     kite: KiteSettings,
+    #[serde(default)]
+    ai: AiSettings,
 }
 
 /// Budget settings, in whole rupees.
@@ -34,6 +36,14 @@ pub struct BudgetRules {
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct KiteSettings {
+    path: Option<PathBuf>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AiSettings {
+    #[serde(default, rename = "use")]
+    order: Vec<Access>,
     path: Option<PathBuf>,
 }
 
@@ -101,6 +111,21 @@ impl Config {
     /// The ETF the owner chose. There is no default: Munshi never picks one.
     pub fn etf(&self) -> Option<&str> {
         self.long_term.etf.as_deref().filter(|s| !s.is_empty())
+    }
+
+    /// How to reach Claude, first choice first. Empty means AI is off.
+    pub fn ai_order(&self) -> &[Access] {
+        &self.ai.order
+    }
+
+    pub fn claude_bin(&self) -> Result<PathBuf> {
+        match &self.ai.path {
+            Some(path) => {
+                ensure!(path.is_absolute(), "ai.path must be a full path");
+                Ok(path.clone())
+            }
+            None => Ok(paths::home()?.join(".local/bin/claude")),
+        }
     }
 
     /// Background jobs have a minimal PATH, so this is always a full path.
@@ -171,6 +196,17 @@ mod tests {
             Some("SETFNIF50".to_owned())
         );
         assert!(etf("[long_term]\netf = \"nifty bees\"").is_err());
+    }
+
+    #[test]
+    fn ai_is_off_until_chosen_and_keeps_the_order() {
+        assert!(Config::parse(EXAMPLE).unwrap().ai_order().is_empty());
+        let order = |s: &str| Config::parse(s).map(|c| c.ai_order().to_vec());
+        assert_eq!(
+            order("[ai]\nuse = [\"subscription\", \"key\"]").unwrap(),
+            [Access::Subscription, Access::Key]
+        );
+        assert!(order("[ai]\nuse = [\"openai\"]").is_err());
     }
 
     #[test]
