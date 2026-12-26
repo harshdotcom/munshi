@@ -12,7 +12,8 @@ daily = 2000
 # Munshi stops adding budget when it reaches this total.
 total = 100000
 # Share of each day's budget for long-term investing. The rest is for swing
-# trades, which are off because the first rule failed its backtest.
+# practice, with simulated money. 100 turns it off. No swing rule has passed
+# its backtest.
 long_term_percent = 100
 
 [long_term]

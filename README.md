@@ -4,27 +4,28 @@ A personal stock agent for [Zerodha Kite](https://kite.zerodha.com). It turns yo
 
 In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to the owner.
 
-> **Status: practice mode.** Once a week, Munshi reminds you of the plan you set, with your own ETF and budget, and simulates the purchase after you approve. It cannot place real orders. None of the three share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10 and weekly dips](docs/RESEARCH.md)), so Munshi does not pick shares. The AI agent is not built yet.
+> **Status: practice mode.** Once a week, Munshi reminds you of the plan you set, with your own ETF and budget, and simulates the purchase after you approve. It cannot place real orders. None of the four share-picking rules tested so far passed ([swing](docs/BACKTEST.md), [strongest 10, weekly dips and trend](docs/RESEARCH.md)), so share ideas are for optional practice with simulated money only. The AI agent is not built yet.
 
 ## What works today
 - **Weekly plan reminder** on Telegram for the ETF you chose, with Approve and Reject buttons, followed by a simulated purchase
+- **Swing practice**, optional: shows whether the market is up, and sends at most one simulated trade a week with its price, size, stop-loss and reason to sell
 - **Wealth report** once a month on Telegram: money added, profit, growth next to the index ETF, and holdings that are too large
 - **Holdings review:** size, profit and price trend of each share you own, next to the index
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
 - **Login reminder** on weekday mornings when Kite needs a login
-- **Backtests:** test three rules on past Nifty 100 prices, with charges, against holding an index ETF
+- **Backtests:** test four rules on past Nifty 100 prices, with charges, against holding an index ETF
 - **No real orders by design:** the code can run only a fixed list of Kite read commands
 
 ## What is planned
 | Phase | What it adds |
 |---|---|
 | 1. Read-only | Daily summary, budget and reminder (done) |
-| 2. Backtests | Three share-picking rules tested on past prices (none passed) |
+| 2. Backtests | Four share-picking rules tested on past prices (none passed) |
 | 3. ETF practice | Weekly plan reminders, Telegram approvals and simulated orders (now being tried out) |
 | 4. Wealth report | Monthly growth next to the index ETF (built) |
 | 5. Real ETF purchases | You place the order in the Kite app, and Munshi checks it |
-| 6. Swing practice | Only if a rule passes its tests |
+| 6. Swing practice | Simulated trades with an unproven rule (built) |
 | 7. Orders placed by Munshi | Optional, and only with Zerodha's written answer |
 
 [Stock research](docs/RESEARCH.md) and the AI agent are built alongside.
@@ -48,7 +49,7 @@ munshi telegram setup      # links your own Telegram bot
 munshi init                # creates your private settings file; edit it next
 munshi budget start        # optional; starts today and cannot be reset
 munshi summary             # compare this with the Kite app
-munshi schedule install    # weekdays: reminder 08:45, weekly plan 10:00, summary 16:15
+munshi schedule install    # weekdays: reminder 08:45, swing 09:20, weekly plan 10:00, summary 16:15
 ```
 
 The scheduled times use your Mac's time zone, and the Mac must be awake.
@@ -60,7 +61,7 @@ The scheduled times use your Mac's time zone, and the Mac must be awake.
 |---|---|
 | `budget.daily` | Rupees added on each trading day |
 | `budget.total` | Budget stops growing at this amount |
-| `budget.long_term_percent` | Share for long-term investing; the rest is for swing trades |
+| `budget.long_term_percent` | Share for long-term investing; the rest is for swing practice. 100 turns it off |
 | `long_term.etf` | NSE symbol of the ETF you choose. There is no default, and no weekly plan until you set it |
 | `kite.path` | Full path to the Kite CLI, if it is not in the usual place |
 
@@ -74,13 +75,17 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi summary` | Prints today's summary |
 | `munshi summary --send` | Prints it and sends it to Telegram |
 | `munshi propose` | Sends this week's plan and waits up to 30 minutes for your answer |
-| `munshi pause`, `munshi resume` | Stops or restarts the weekly plan |
+| `munshi swing status` | Shows the market direction, open practice trades and results |
+| `munshi swing run` | Updates practice trades and may send one idea |
+| `munshi swing resume` | Allows new practice trades after the full-stop loss limit |
+| `munshi pause`, `munshi resume` | Stops or restarts the weekly plan and swing ideas |
 | `munshi review` | Shows facts about the shares you own |
 | `munshi progress` | Saves your holdings and shows growth since the first report |
 | `munshi remind` | Sends a reminder if Kite needs a login |
 | `munshi prices download` | Saves daily prices since 2014 for the backtest |
 | `munshi backtest` | Tests the swing rule; see [Backtest](docs/BACKTEST.md) |
 | `munshi backtest --rule strongest` | Tests the 10 strongest shares; see [Stock research](docs/RESEARCH.md) |
+| `munshi backtest --rule trend` | Tests the rule used in swing practice |
 | `munshi backtest --rule dip` | Tests weekly dips; see [Stock research](docs/RESEARCH.md) |
 | `munshi schedule remove` | Stops the weekday jobs |
 

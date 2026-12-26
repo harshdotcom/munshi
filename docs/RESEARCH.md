@@ -2,7 +2,7 @@
 
 Nobody can reliably know in advance which shares will do well. This workflow aims for something achievable: avoid weak decisions, and use a method only after it has beaten the index ETF on past data.
 
-**No method has passed step 2, so Munshi suggests only the index ETF.**
+**No method has passed step 2.** For real money, Munshi follows only the ETF plan you set. [Swing practice](#third-swing-rule-trend-with-a-market-check) uses simulated money.
 
 | Step | What happens | Status |
 |---|---|---|
@@ -61,6 +61,7 @@ One known data problem does not change this. The test held Vedanta during its de
 | Swing breakouts | [Failed](BACKTEST.md) | Not run |
 | 10 strongest, quarterly | Passed narrowly | **Failed** |
 | Weekly dips | Failed | Not run |
+| Trend with a market check | Failed | Not run |
 
 The 2022 to 2026 period is now less useful as a surprise, because we have seen how shares behaved in it. A further method would also need a long practice period before anyone relies on it.
 
@@ -87,6 +88,31 @@ It must beat the ETF in 2015 to 2021 with total budgets of both ₹2,00,000 and 
 | Trades that made money | 55.2% | 56.4% | |
 
 More than half of the trades made money, but the average loss was almost twice the average win. Winning often is not the same as making money. The final period was not used.
+
+## Third swing rule: trend with a market check
+Written on 26 December 2026, before the first run. It keeps the breakout signal and adds two published trend-following ideas: a market filter, and a stop that follows the price up (often called a chandelier exit).
+- **Market:** "up" when the index ETF closes above its 200-day average and its 50-day average is also above the 200-day average. "Down" when both are below. Anything else is "mixed". New trades only when it is up
+- **Buy:** a Nifty 100 share that closes above its own 200-day average and above the highest price of the previous 20 days. If there are several, take the one with the largest gain over 126 trading days that the limits can afford
+- **When:** decide at each day's close and trade at the next open. At most one new trade a week and three open trades
+- **Skip** the trade if the next open is more than 0.5% higher, or at or below the stop
+- **Stop-loss:** three average daily ranges (14 days) below the close
+- **Moving stop:** after each close, raise the stop to three average daily ranges below the highest close since buying. It never moves down
+- **Sell** at the stop, or at the next open if there is no profit after 30 trading days
+- **Size and halts:** the limits in [RISK.md](RISK.md), with 30% of the total budget for swing trades
+- **Costs, data and periods:** the same as the other tests
+
+It must beat the ETF in 2015 to 2021 with total budgets of both ₹2,00,000 and ₹10,00,000 before the final test may be run. The rule is not adjusted afterwards. Practice mode uses this rule whatever the result, and every idea it sends shows the result.
+
+**Result: it failed.** Run on 26 December 2026. A separate Python program gave the same final values and number of trades.
+
+| 2015 to 2021 | Trend, ₹50,000 budget | Trend, ₹2,00,000 budget | Trend, ₹10,00,000 budget | Index ETF |
+|---|---|---|---|---|
+| Return per year, after costs | -1.8% | 1.7% | 1.8% | 12.1% |
+| Worst fall | 29.1% | 25.3% | 25.4% | 36.3% |
+| Trades | 133 | 130 | 130 | 1 |
+| Trades that made money | 33.8% | 40.0% | 39.2% | |
+
+It did better than the first breakout rule (0.4% a year with a worst fall of 49.1%, on ₹2,00,000), and it fell less than the ETF. But part of the money sat unused, and it earned far less than the ETF. On a small budget the fixed charges turned it into a loss. The final period was not used.
 
 ## Step 3: what is still missing
 Kite provides prices, not company accounts. Before building this step we need a reliable source for results and announcements that allows automated use.

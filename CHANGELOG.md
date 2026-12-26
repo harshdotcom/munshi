@@ -4,6 +4,20 @@ What changed in Munshi, newest first. No version has been formally released yet.
 
 ## 0.1.0, in development
 
+### 26 December 2026
+
+**Added**
+- Swing practice with simulated money: market direction, at most one idea a week on Telegram, a stop-loss that moves up, and automatic simulated sales
+- `munshi swing status`, `munshi swing run` and `munshi swing resume`, and a 09:20 weekday job
+- Swing results next to the index ETF in the daily summary
+- `munshi backtest --rule trend`
+
+**Changed**
+- If the Mac wakes late, jobs that wait for an answer now run one after another
+
+**Tested**
+- The trend rule used in swing practice returned 1.7% a year against 12.1% for the index ETF in 2015 to 2021, and lost 1.8% a year on a ₹50,000 budget. It is unproven, and every idea says so. See [Stock research](docs/RESEARCH.md).
+
 ### 25 December 2026
 
 **Added**

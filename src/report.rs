@@ -1,5 +1,5 @@
 use crate::{
-    config::BudgetRules,
+    config::{BudgetRules, Config},
     kite::{Kite, KiteError, PortfolioSummary},
     ledger::{Budget, Ledger},
     weekly::money,
@@ -20,9 +20,10 @@ pub fn now_ist() -> DateTime<FixedOffset> {
 pub fn daily(
     kite: &Kite,
     ledger: &mut Ledger,
-    rules: Option<BudgetRules>,
+    config: &Config,
     now: DateTime<FixedOffset>,
 ) -> Result<String> {
+    let rules = config.budget;
     let portfolio = kite.portfolio_summary()?;
     let gtts = kite.active_gtts()?;
     let mut warning = None;
@@ -56,6 +57,9 @@ pub fn daily(
                 let _ = write!(text, " (price unavailable: {e})");
             }
         }
+    }
+    if let Some(swing) = crate::swing::status(ledger, config, Some(kite))? {
+        let _ = write!(text, "\n\n{swing}");
     }
     if ledger.is_paused()? {
         text.push_str(

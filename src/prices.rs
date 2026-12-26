@@ -120,20 +120,18 @@ pub fn download(kite: &Kite, prices: &mut Prices, up_to: NaiveDate) -> Result<()
     let universe = Universe::nifty_100()?;
     let mut symbols = vec![BENCHMARK];
     symbols.extend(universe.symbols());
+    let first = FIRST_DAY.parse().expect("valid date");
     let (total, mut missing) = (symbols.len(), Vec::new());
     for (i, symbol) in symbols.into_iter().enumerate() {
-        // Shares under surveillance trade in the BE series.
-        let token = tokens
-            .get(symbol)
-            .or_else(|| tokens.get(&format!("{symbol}-BE")));
-        let Some(token) = token else {
+        let Some(token) = token(&tokens, symbol) else {
             missing.push(symbol);
             continue;
         };
         if prices.is_saved(symbol, up_to)? {
             continue;
         }
-        let bars = fetch(kite, *token, up_to).with_context(|| format!("downloading {symbol}"))?;
+        let bars =
+            fetch(kite, token, first, up_to).with_context(|| format!("downloading {symbol}"))?;
         prices.save(symbol, &bars, up_to)?;
         println!("{}/{total} {symbol}: {} days", i + 1, bars.len());
     }
@@ -144,9 +142,22 @@ pub fn download(kite: &Kite, prices: &mut Prices, up_to: NaiveDate) -> Result<()
     Ok(())
 }
 
-fn fetch(kite: &Kite, token: u32, up_to: NaiveDate) -> Result<Vec<Bar>> {
+/// Shares under surveillance trade in the BE series.
+pub(crate) fn token(tokens: &HashMap<String, u32>, symbol: &str) -> Option<u32> {
+    tokens
+        .get(symbol)
+        .or_else(|| tokens.get(&format!("{symbol}-BE")))
+        .copied()
+}
+
+/// Daily prices of one share, keeping to Kite's request limits.
+pub(crate) fn fetch(
+    kite: &Kite,
+    token: u32,
+    mut from: NaiveDate,
+    up_to: NaiveDate,
+) -> Result<Vec<Bar>> {
     let mut bars: Vec<Bar> = Vec::new();
-    let mut from: NaiveDate = FIRST_DAY.parse().expect("valid date");
     while from <= up_to {
         let to = (from + Days::new(CHUNK_DAYS)).min(up_to);
         let mut attempt = 1;

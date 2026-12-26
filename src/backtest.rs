@@ -35,6 +35,8 @@ pub enum Rule {
     Strongest,
     /// A short dip in a rising share, at most one new trade a week
     Dip,
+    /// Breakouts in a rising market, with a stop that follows the price up
+    Trend,
 }
 
 impl Rule {
@@ -43,6 +45,7 @@ impl Rule {
             Rule::Swing => "Swing",
             Rule::Strongest => "Strongest 10",
             Rule::Dip => "Weekly dips",
+            Rule::Trend => "Trend",
         }
     }
 }
@@ -93,6 +96,7 @@ struct Position {
     buy_charges: f64,
     stop: f64,
     last_price: f64,
+    highest_close: f64,
     days_held: usize,
     days_unpriced: usize,
     selling: bool,
@@ -143,6 +147,7 @@ impl Account {
             buy_charges: cost,
             stop,
             last_price: price,
+            highest_close: 0.0,
             days_held: 0,
             days_unpriced: 0,
             selling: false,
@@ -228,7 +233,7 @@ pub fn compare(
         to: last,
         rule,
         tested: match rule {
-            Rule::Swing | Rule::Dip => swing(
+            Rule::Swing | Rule::Dip | Rule::Trend => swing(
                 rule,
                 prices,
                 universe,
@@ -262,6 +267,7 @@ fn swing(
     let mut review_base = start_cash;
     let mut paused_until = 0;
     let mut full_stops = 0;
+    let mut last_buy: Option<NaiveDate> = None;
 
     for (today, &day) in calendar.iter().enumerate() {
         // Open: sells first, which frees cash and slots.
@@ -272,6 +278,17 @@ fn swing(
             {
                 account.sell(i, bar.open, day);
             }
+        }
+        if rule == Rule::Trend {
+            // One new trade a week: the strongest share the limits can afford.
+            let open_risk = account.held.iter().map(Position::planned_loss).sum();
+            let bought_this_week = last_buy.is_some_and(|d| d.iso_week() == day.iso_week());
+            planned.retain(|(_, e)| {
+                !bought_this_week
+                    && limits.quantity(e.price * (1.0 + SLIPPAGE), e.stop, open_risk, account.cash)
+                        > 0
+            });
+            planned.truncate(1);
         }
         for (symbol, entry) in planned.drain(..) {
             let Some(bar) = bar_on(&prices[symbol], day) else {
@@ -288,6 +305,7 @@ fn swing(
             let quantity = limits.quantity(price, entry.stop, open_risk, account.cash);
             if quantity > 0 {
                 account.buy(symbol, quantity, price, entry.stop, day);
+                last_buy = Some(day);
             }
         }
 
@@ -328,10 +346,20 @@ fn swing(
             let bars = history(&prices[&p.symbol], day);
             p.selling |= match rule {
                 Rule::Dip => strategy::dip_exit(bars, p.days_held),
+                Rule::Trend => {
+                    p.highest_close = p.highest_close.max(p.last_price);
+                    p.stop = strategy::moving_stop(bars, p.highest_close, p.stop);
+                    strategy::trend_exit(p.last_price, p.buy_price, p.days_held)
+                }
                 _ => strategy::should_exit(bars, p.buy_price, p.days_held),
             };
         }
         if halted_today || today < paused_until {
+            continue;
+        }
+        if rule == Rule::Trend
+            && strategy::market(history(index, day)) != Some(strategy::Market::Up)
+        {
             continue;
         }
         if rule == Rule::Dip {
@@ -352,6 +380,7 @@ fn swing(
                 (bars.last()?.date == day).then_some(())?;
                 let entry = match rule {
                     Rule::Dip => strategy::dip_entry(bars),
+                    Rule::Trend => strategy::trend_entry(bars),
                     _ => strategy::entry(bars),
                 };
                 Some((s, entry?))

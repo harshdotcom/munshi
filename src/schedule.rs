@@ -11,12 +11,18 @@ struct Job {
     minute: u8,
 }
 
-const JOBS: [Job; 3] = [
+const JOBS: [Job; 4] = [
     Job {
         label: "local.munshi.reminder",
         args: &["remind"],
         hour: 8,
         minute: 45,
+    },
+    Job {
+        label: "local.munshi.swing",
+        args: &["swing", "run"],
+        hour: 9,
+        minute: 20,
     },
     Job {
         label: "local.munshi.propose",

@@ -31,7 +31,7 @@ impl Ledger {
             .with_context(|| format!("cannot open the ledger at {}", path.display()))?;
         db.busy_timeout(Duration::from_secs(5))?;
         let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 3 {
+        if version > 4 {
             bail!("the ledger is version {version}, which is newer than this program");
         }
         if version < 1 {
@@ -91,6 +91,9 @@ impl Ledger {
                  PRAGMA user_version = 3;
                  COMMIT;",
             )?;
+        }
+        if version < 4 {
+            db.execute_batch(crate::swing_book::TABLES)?;
         }
         Ok(Self { db })
     }

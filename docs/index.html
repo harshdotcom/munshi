@@ -180,10 +180,10 @@ enum Read&lt;'a&gt; {
 </div></section>
 
 <section class="band" id="tests"><div class="in">
-<h2>We tested three ways to pick shares. None held up.</h2>
+<h2>We tested four ways to pick shares. None held up.</h2>
 <p>Each rule was compared with simply holding an index ETF, NIFTYBEES, on past Nifty 100 prices. Figures are returns per year after trading charges.</p>
 <div class="tests" id="bars"></div>
-<p class="fine">So Munshi does not pick shares, and these results are not advice to buy the ETF. The last test covers years the rule had never seen, and every rule was fixed before it ran. The tests used different account sizes. Results are before tax, dividends from the shares are not counted, and past returns do not predict future ones. See the full <a href="https://github.com/harshdotcom/munshi/blob/main/docs/BACKTEST.md">swing test</a> and <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RESEARCH.md">other two tests</a>.</p>
+<p class="fine">So Munshi uses share ideas only for optional practice with simulated money, and these results are not advice to buy the ETF. The last test covers years the rule had never seen, and every rule was fixed before it ran. The tests used different account sizes. Results are before tax, dividends from the shares are not counted, and past returns do not predict future ones. See the full <a href="https://github.com/harshdotcom/munshi/blob/main/docs/BACKTEST.md">swing test</a> and <a href="https://github.com/harshdotcom/munshi/blob/main/docs/RESEARCH.md">other three tests</a>.</p>
 </div></section>
 
 <section class="band"><div class="in two">
@@ -231,7 +231,7 @@ munshi init</code></pre>
 <p>Version 0.1.0 is in development. Latest changes: 25 December 2026.</p>
 <dl>
 <div><dt>Added</dt><dd>A weekly plan reminder in practice mode, a daily summary, a monthly wealth report, a page about ETFs, a review of the shares you own, private settings, this page and the MIT licence.</dd></div>
-<div><dt>Tested and not used</dt><dd>Swing trades, weekly dips and the 10 strongest shares, because none held up against the index ETF.</dd></div>
+<div><dt>Tested, not used for real money</dt><dd>Swing trades, weekly dips, trend trades and the 10 strongest shares, because none held up against the index ETF.</dd></div>
 <div><dt>Fixed</dt><dd>Price downloads no longer stop when Kite repeats a day or sends a day with no price.</dd></div>
 </dl>
 <p class="after"><a href="https://github.com/harshdotcom/munshi/blob/main/CHANGELOG.md">Read the full changelog</a></p>
@@ -259,6 +259,7 @@ const $=id=>document.getElementById(id);
 $('bars').innerHTML=[
 ['Swing trades, 2015 to 2021','Buy breakouts, with a stop-loss. Failed.','Swing',0.4],
 ['Weekly dips, 2015 to 2021','Buy a short fall in a rising share, once a week at most. Failed.','Weekly dips',-5],
+['Trend, 2015 to 2021','Breakouts in a rising market, with a stop that moves up. Failed.','Trend',1.7],
 ['Strongest 10, 2015 to 2021','Hold the 10 strongest shares, checked every quarter. A narrow win.','Strongest 10',13.8],
 ['Strongest 10, 2022 to 2026','The same rule on years it had never seen. Failed.','Strongest 10',7.1,9.3],
 ].map(([h,p,n,v,e=12.1])=>`<div class="test"><div><h3>${h}</h3><p>${p}</p></div><div>

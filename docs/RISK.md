@@ -2,7 +2,9 @@
 
 This file is the source of truth for every limit. The budget is enforced today. The trading limits will be built into the code before any orders, and neither AI nor a Telegram message can change them.
 
-**In use today (practice mode):** the budget, the 0.5% price limit, all approval rules and the kill switch. Swing trading is off, so its limits apply only in the backtest.
+**In use today (practice mode):** the budget, the 0.5% price limit, all approval rules and the kill switch. Swing practice uses every limit below, with simulated money.
+
+**Swing practice money:** practice starts with the whole swing share of the total budget, instead of adding a little each day. It is not real money, and this gives a useful number of trades sooner.
 
 ## Money limits
 | Rule | Value |

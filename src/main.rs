@@ -8,12 +8,15 @@ use munshi::{
     ledger::Ledger,
     paths,
     prices::{self, Prices},
-    progress, report, review, schedule, secrets,
+    progress, report, review, schedule, secrets, swing,
     telegram::{self, Bot, Owner},
     universe::Universe,
     weekly::{self, Messenger},
 };
-use std::{fs::File, time::Duration};
+use std::{
+    fs::File,
+    time::{Duration, Instant},
+};
 
 /// Stock agent for Zerodha Kite. Practice mode: it cannot place real orders.
 #[derive(Parser)]
@@ -39,6 +42,9 @@ enum Cmd {
     Remind,
     /// Send this week's practice purchase to Telegram and wait for your answer
     Propose,
+    /// Practise swing trades with simulated money
+    #[command(subcommand)]
+    Swing(SwingCmd),
     /// Stop new proposals
     Pause,
     /// Allow proposals again after a pause or /stop
@@ -70,6 +76,16 @@ enum Cmd {
     /// Run the reminder and summary automatically on weekdays
     #[command(subcommand)]
     Schedule(ScheduleCmd),
+}
+
+#[derive(Subcommand)]
+enum SwingCmd {
+    /// Update practice trades, and send at most one idea to Telegram
+    Run,
+    /// Show the market direction, open trades and results
+    Status,
+    /// Allow new trades again after a full stop, once you have reviewed it
+    Resume,
 }
 
 #[derive(Subcommand)]
@@ -105,7 +121,7 @@ fn main() -> Result<()> {
     if let Err(e) = &loaded
         && matches!(
             cli.command,
-            Cmd::Summary { send: true } | Cmd::Remind | Cmd::Propose
+            Cmd::Summary { send: true } | Cmd::Remind | Cmd::Propose | Cmd::Swing(SwingCmd::Run)
         )
     {
         // A scheduled run must never fail silently.
@@ -122,7 +138,28 @@ fn main() -> Result<()> {
             }
             summary(&kite, &config, send)
         }
-        Cmd::Propose => propose(&kite, &config),
+        Cmd::Propose => answerable("Weekly plan", &|l, owner| {
+            weekly::run(&kite, l, owner, &config, &report::now_ist)
+        }),
+        Cmd::Swing(SwingCmd::Run) => answerable("Swing practice", &|l, owner| {
+            swing::run(&kite, l, owner, &config, &report::now_ist)
+        }),
+        Cmd::Swing(SwingCmd::Status) => {
+            let ledger = ledger()?;
+            println!(
+                "{}",
+                swing::status(&ledger, &config, Some(&kite))?.unwrap_or_else(|| {
+                    "Swing practice is off, because long_term_percent is 100.".into()
+                })
+            );
+            println!("{}", swing::history(&ledger)?);
+            Ok(())
+        }
+        Cmd::Swing(SwingCmd::Resume) => {
+            ledger()?.resume_swing()?;
+            println!("New swing trades are allowed. Losses are counted from here.");
+            Ok(())
+        }
         Cmd::Pause => {
             ledger()?.set_paused(true)?;
             println!("Paused. Run `munshi resume` to restart.");
@@ -221,12 +258,22 @@ fn read_inbox() {
     }
 }
 
-fn propose(kite: &Kite, config: &Config) -> Result<()> {
+/// Runs a job that may wait for your answer on Telegram, and reports failures
+/// there. If the Mac wakes late, several jobs start together, so each waits
+/// for the one before it.
+fn answerable(name: &str, job: &dyn Fn(&mut Ledger, &Owner) -> Result<String>) -> Result<()> {
     let owner = linked_bot()?;
-    let _lock = inbox_lock()?.context("another run is already waiting for your answer")?;
-    let result =
-        ledger().and_then(|mut l| weekly::run(kite, &mut l, &owner, config, &report::now_ist));
-    match result {
+    let started = Instant::now();
+    let _lock = loop {
+        match inbox_lock()? {
+            Some(lock) => break lock,
+            None if started.elapsed() > Duration::from_secs(45 * 60) => {
+                anyhow::bail!("another run is still waiting for your answer")
+            }
+            None => std::thread::sleep(Duration::from_secs(5)),
+        }
+    };
+    match ledger().and_then(|mut l| job(&mut l, &owner)) {
         Ok(text) => {
             println!("{text}");
             Ok(())
@@ -234,9 +281,9 @@ fn propose(kite: &Kite, config: &Config) -> Result<()> {
         Err(e) => {
             owner.say(&match e.downcast_ref::<KiteError>() {
                 Some(KiteError::NotLoggedIn) => {
-                    format!("No weekly plan message today. {}", report::LOGIN_MESSAGE)
+                    format!("{name}: nothing was done today. {}", report::LOGIN_MESSAGE)
                 }
-                _ => format!("Weekly plan failed: {e:#}"),
+                _ => format!("{name} failed: {e:#}"),
             })?;
             Err(e)
         }
@@ -285,7 +332,7 @@ fn run_backtest(config: &Config, rule: Rule, final_test: bool, total: Option<u32
     };
     let store = open_prices()?;
     let start_percent = match rule {
-        Rule::Swing | Rule::Dip => swing_percent,
+        Rule::Swing | Rule::Dip | Rule::Trend => swing_percent,
         Rule::Strongest => 100,
     };
     let result = backtest::compare(
@@ -345,8 +392,7 @@ fn check(kite: &Kite, config: &Config) -> Result<()> {
 }
 
 fn summary(kite: &Kite, config: &Config, send: bool) -> Result<()> {
-    let result =
-        ledger().and_then(|mut l| report::daily(kite, &mut l, config.budget, report::now_ist()));
+    let result = ledger().and_then(|mut l| report::daily(kite, &mut l, config, report::now_ist()));
     match result {
         Ok(text) => {
             println!("{text}");
