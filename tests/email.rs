@@ -3,10 +3,11 @@
 use chrono::{DateTime, Days, FixedOffset, NaiveDate};
 use munshi::{
     ai::{Access, Ai},
+    closing::{self, Gold},
     digest,
-    email::Account,
+    email::{self, Account},
     kite::{Kite, KiteError},
-    news::Story,
+    news::{Section, Story},
 };
 use serde_json::json;
 use std::{
@@ -56,11 +57,24 @@ cat "$dir/answer""#,
     (dir, ai)
 }
 
-fn stories() -> Vec<Story> {
-    (0..8)
+/// Items 0 to 7 are market news, 8 to 15 AI news and 16 to 23 world news.
+fn news() -> Vec<Section> {
+    ["market news", "AI news", "world news"]
+        .into_iter()
+        .zip([0, 8, 16])
+        .map(|(title, first)| Section {
+            title,
+            stories: stories(first),
+            failed: vec![],
+        })
+        .collect()
+}
+
+fn stories(first: usize) -> Vec<Story> {
+    (first..first + 8)
         .map(|n| Story {
             source: format!("Paper {}", n % 3),
-            title: format!("Story {n} <b>falls {n}5%"),
+            title: format!("Story{n} <b>falls {n}5%"),
             link: format!("https://news/{n}?a=1&b=2"),
             about: "RBI held rates".into(),
             time: time("2026-12-28T17:00:00+05:30"),
@@ -79,15 +93,31 @@ fn figures() -> Result<digest::Figures, String> {
         }],
         trend: None,
         missing: vec![],
+        from_kite: true,
     })
 }
 
-fn picks(numbers: &[usize]) -> serde_json::Value {
-    let list: Vec<_> = numbers
-        .iter()
-        .map(|n| json!({"number": n, "why": format!("It fell {n}5%.")}))
-        .collect();
-    json!({"summary": "The Nifty 50 fell 1.20%.", "stories": list})
+fn gold() -> Result<Gold, String> {
+    Ok(Gold {
+        day: day("2026-12-28"),
+        evening: true,
+        k24: 125_452,
+        k22: 114_914,
+        before: Some((124_076, 113_654)),
+    })
+}
+
+fn picks(market: &[usize], ai: &[usize], world: &[usize]) -> serde_json::Value {
+    let list = |numbers: &[usize]| -> Vec<_> {
+        numbers
+            .iter()
+            .map(|n| json!({"number": n, "why": format!("It fell {n}5%.")}))
+            .collect()
+    };
+    json!({
+        "summary": "The Nifty 50 fell 1.20%.",
+        "market": list(market), "ai": list(ai), "world": list(world)
+    })
 }
 
 #[test]
@@ -153,43 +183,82 @@ fn a_missing_key_slow_or_odd_claude_is_an_error() {
 
 #[test]
 fn claude_chooses_but_cannot_invent_stories_or_numbers() {
-    let mut answer = picks(&[7, 2, 2, 99, 4, 1, 0, 3]);
-    answer["stories"][1]["why"] = json!("It fell 26%.");
+    // Repeated, unknown and other parts' items are skipped. Short parts are filled.
+    let mut answer = picks(&[7, 2, 2, 99, 9, 4, 1, 0, 3], &[15, 3, 14], &[]);
+    answer["market"][1]["why"] = json!("It fell 26%.");
     let (_dir, ai) = claude(&answer, &[Access::Subscription], None);
     let d = day("2026-12-28");
-    let mail = digest::write(&figures(), &stories(), &[], Some(&ai), d);
+    let mail = digest::write(&figures(), &gold(), &news(), Some(&ai), d);
     assert_eq!(mail.subject, "Indian market, 28 Dec 2026: Nifty 50 -1.20%");
-    let place = |s: &str| {
-        mail.text
-            .find(s)
-            .unwrap_or_else(|| panic!("{s}: {}", mail.text))
+    let has = |s: &str| assert!(mail.text.contains(s), "{s} missing from {}", mail.text);
+    let (market, rest) = mail.text.split_once("Top 5 AI news").unwrap();
+    let (ai_news, world) = rest.split_once("Top 5 world news").unwrap();
+    let titles = |part: &str| -> Vec<String> {
+        let words = part.split_whitespace();
+        words
+            .filter(|w| w.starts_with("Story"))
+            .map(|w| w["Story".len()..].to_owned())
+            .collect()
     };
-    assert!(place("1. Story 7") < place("2. Story 2") && place("4. Story 1") < place("5. Story 0"));
-    assert!(!mail.text.contains("Story 3") && !mail.text.contains("26%"));
-    assert!(mail.text.contains("The Nifty 50 fell 1.20%.") && mail.text.contains("It fell 75%."));
-    assert!(mail.text.contains("25,040.10 (-304.20 points, -1.20%)"));
-    assert!(mail.html.contains("Story 7 &lt;b&gt;falls") && !mail.html.contains("<b>"));
+    assert_eq!(titles(market), ["7", "2", "4", "1", "0"]);
+    assert_eq!(titles(ai_news)[..2], ["15", "14"]);
+    assert_eq!((titles(ai_news).len(), titles(world).len()), (5, 5));
+    assert!(!mail.text.contains("26%"));
+    has("The Nifty 50 fell 1.20%.");
+    has("It fell 75%.");
+    has("Nifty 50 close: 25,040.10 (-304.20 points, -1.20%)");
+    has("Gold 24K, 10 grams: ₹1,25,452 (+₹1,376, +1.11%)");
+    has("Gold 22K, 10 grams: ₹1,14,914 (+₹1,260, +1.11%)");
+    has("IBJA evening rate on 28 Dec 2026");
+    assert!(mail.html.contains("Story7 &lt;b&gt;falls") && !mail.html.contains("<b>falls"));
     assert!(mail.html.contains("https://news/7?a=1&amp;b=2"));
 
-    // A made-up number in the summary removes the summary.
-    let mut answer = picks(&[0, 1, 2, 3, 4]);
-    answer["summary"] = json!("It fell 9%.");
+    // A made-up number removes the summary, even if an item has that number.
+    let mut news = news();
+    news[2].stories[7].title = "Quiet day".into();
+    let mut answer = picks(&[0, 1, 2, 3, 4], &[8], &[16]);
+    answer["summary"] = json!("It fell 23%.");
     let (_dir, ai) = claude(&answer, &[Access::Subscription], None);
-    let mail = digest::write(&figures(), &stories(), &[], Some(&ai), d);
-    assert!(!mail.text.contains("It fell 9%") && mail.text.contains("5. Story 4"));
+    let mail = digest::write(&figures(), &gold(), &news, Some(&ai), d);
+    assert!(!mail.text.contains("It fell 23%") && mail.text.contains("5. Story4"));
 }
 
 #[test]
-fn the_email_is_complete_without_claude_or_kite() {
-    let (_dir, ai) = claude(&picks(&[1]), &[Access::Subscription], None);
+fn the_same_event_appears_only_once() {
+    let mut news = news();
+    news[2].stories[0].title = "Oil jumps after new US sanctions on Iran".into();
+    news[0].stories[3].title = "Oil jumps after new US sanctions on Iran today".into();
+    let answer = picks(&[3, 0, 1, 2, 4], &[8, 9, 10, 11, 12], &[16, 17, 18, 19, 20]);
+    let (_dir, ai) = claude(&answer, &[Access::Subscription], None);
+    for ai in [Some(&ai), None] {
+        let mail = digest::write(&figures(), &gold(), &news, ai, day("2026-12-28"));
+        assert_eq!(mail.text.matches("Oil jumps").count(), 1, "{}", mail.text);
+        assert!(mail.text.contains("Top 5 world news"));
+    }
+}
+
+#[test]
+fn the_email_is_complete_without_claude_or_prices() {
+    let (_dir, ai) = claude(&json!({"summary": 1}), &[Access::Subscription], None);
     let d = day("2026-12-28");
-    let reason = Err("Kite was not logged in today.".to_owned());
-    let mail = digest::write(&reason, &stories(), &["Mint".into()], Some(&ai), d);
+    let mut news = news();
+    news[0].failed.push("Mint".into());
+    news[1].stories.clear();
+    let mail = digest::write(
+        &Err("Kite was not logged in today.".into()),
+        &Err("IBJA's page could not be read.".into()),
+        &news,
+        Some(&ai),
+        d,
+    );
     assert_eq!(mail.subject, "Indian market news, 28 Dec 2026");
     for part in [
-        "No market figures: Kite was not logged in today.",
+        "No index figures: Kite was not logged in today.",
+        "No gold rate: IBJA's page could not be read.",
         "Claude was not available",
-        "5. Story 4",
+        "5. Story4",
+        "No AI news today",
+        "Top 5 world news",
         "Could not read: Mint.",
         "not advice",
     ] {
@@ -199,9 +268,67 @@ fn the_email_is_complete_without_claude_or_kite() {
             mail.text
         );
     }
-    let holiday = digest::write(&figures(), &stories(), &[], None, day("2026-12-29"));
+    let next = day("2026-12-29");
+    let holiday = digest::write(&figures(), &gold(), &news, None, next);
     assert!(holiday.subject.contains("closed today"));
-    assert!(holiday.text.contains("These figures are from 28 Dec 2026."));
+    assert!(holiday.text.contains("figures are from 28 Dec 2026."));
+    // NSE publishes late, so an old file does not mean the market was closed.
+    let mut late = figures().unwrap();
+    late.from_kite = false;
+    let mail = digest::write(&Ok(late), &gold(), &news, None, next);
+    assert_eq!(mail.subject, "Indian market news, 29 Dec 2026");
+    assert!(mail.text.contains("NSE has published, from 28 Dec 2026."));
+    assert!(!mail.text.contains("Long-term direction"));
+}
+
+#[test]
+fn gold_uses_the_latest_rate_and_refuses_odd_ones() {
+    let row = |time: &str, date: &str, k24: i64, k22: i64| {
+        format!(
+            "<tr> <td data-label=\"{time}\"><strong>{date}</strong></td> \
+             <td class=\"x\" data-label=\"Gold 999\">{k24}</td> <td data-label=\"Gold 995\">1</td> \
+             <td data-label=\"Gold 916\">{k22}</td></tr>"
+        )
+    };
+    let page = [
+        row("AM", "24/12/2026", 125_720, 115_160),
+        row("AM", "23/12/2026", 123_685, 113_295),
+        row("PM", "24/12/2026", 125_452, 114_914),
+        row("PM", "23/12/2026", 124_076, 113_654),
+    ]
+    .concat();
+    let g = closing::parse_gold(&page, day("2026-12-26")).unwrap();
+    assert_eq!((g.day, g.evening), (day("2026-12-24"), true));
+    assert_eq!((g.k24, g.k22), (125_452, 114_914));
+    assert_eq!(g.before, Some((124_076, 113_654)));
+
+    // Before the evening rate is out, morning is compared with morning.
+    let page = page.replace("PM\"><strong>24", "PM\"><strong>14");
+    let g = closing::parse_gold(&page, day("2026-12-24")).unwrap();
+    assert_eq!((g.evening, g.k24), (false, 125_720));
+    assert_eq!(g.before, Some((123_685, 113_295)));
+
+    let odd = row("PM", "24/12/2026", 125_452, 14_914);
+    for page in ["<html>sorry</html>", &odd] {
+        assert!(closing::parse_gold(page, day("2026-12-24")).is_err());
+    }
+}
+
+#[test]
+fn reads_the_official_nse_close_of_the_right_day() {
+    let file = "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,\
+        Closing Index Value,Points Change,Change(%),Volume\n\
+        Nifty 50,24-12-2026,25490.45,25496.25,25253,25280.4,-245.6,-.96,201792784\n\
+        NIFTY Midcap 100,24-12-2026,1,1,1,100,.5,.5,-\n\
+        Nifty Bank,23-12-2026,1,1,1,100,1,1,-\n";
+    let f = closing::parse_official(file, day("2026-12-24")).unwrap();
+    assert_eq!((f.day, f.from_kite), (day("2026-12-24"), false));
+    assert_eq!((f.moves[0].close, f.moves[0].points), (25_280.4, -245.6));
+    assert_eq!(format!("{:.2}", f.moves[0].percent), "-0.96");
+    assert_eq!((f.moves[1].name, f.moves.len()), ("Midcap 100", 2));
+    assert!(f.missing.contains(&"SENSEX") && f.missing.contains(&"Bank Nifty"));
+    assert!(closing::parse_official(file, day("2026-12-23")).is_err());
+    assert!(closing::parse_official("", day("2026-12-24")).is_err());
 }
 
 #[test]
@@ -313,4 +440,34 @@ fn sends_text_and_html_with_the_app_password() {
     ] {
         assert!(seen.contains(part), "{part} missing from {seen}");
     }
+}
+
+#[test]
+fn reads_the_account_from_env_text_without_revealing_it() {
+    let good = "# mail\nSMTP_HOST=\"smtp.example.com\"\nSMTP_PORT='587'\nSMTP_USER=me@example.com\n\
+        SMTP_PASSWORD=\"abcd efgh\"\nDIGEST_TO_EMAIL=you@example.com\nSMTP_USE_TLS=true\n";
+    let account = Account::from_env(good).unwrap();
+    assert_eq!(account.server, "smtp.example.com");
+    assert_eq!(account.port, 587);
+    assert_eq!(account.from, "me@example.com");
+    assert_eq!(account.to, "you@example.com");
+    assert_eq!(account.password, "abcdefgh");
+
+    for (old, new, name) in [
+        ("'587'", "25", "SMTP_PORT"),
+        ("TLS=true", "TLS=false", "SMTP_USE_TLS"),
+        ("me@example.com", "me", "SMTP_USER"),
+        ("you@example.com", "", "DIGEST_TO_EMAIL"),
+        ("SMTP_HOST", "SMTP_HOTS", "SMTP_HOST"),
+    ] {
+        let error = Account::from_env(&good.replace(old, new)).err().unwrap();
+        let error = format!("{error:#}");
+        assert!(error.contains(name), "{error}");
+        assert!(!error.contains("abcd"), "{error}");
+    }
+
+    let on = |text| email::env_switch(text, "SEND_DAILY_EMAIL");
+    assert!(on("").unwrap());
+    assert!(!on("SEND_DAILY_EMAIL=\"false\"").unwrap());
+    assert!(on("SEND_DAILY_EMAIL=maybe").is_err());
 }

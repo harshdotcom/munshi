@@ -1,6 +1,6 @@
 //! Sends email from the owner's own account, with an app password.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use lettre::{
     Message, SmtpTransport, Transport,
     message::{Mailbox, MultiPart},
@@ -21,6 +21,33 @@ pub struct Account {
 }
 
 impl Account {
+    /// Reads the account from the text of a `.env` file. Errors name the setting
+    /// and never show its value.
+    pub fn from_env(text: &str) -> Result<Self> {
+        let get = |name: &str| {
+            env_value(text, name).with_context(|| format!("{name} is missing or empty"))
+        };
+        ensure!(
+            env_switch(text, "SMTP_USE_TLS")?,
+            "SMTP_USE_TLS must be true: Munshi only sends over an encrypted connection"
+        );
+        let port = get("SMTP_PORT")?;
+        ensure!(
+            ["465", "587"].contains(&port),
+            "SMTP_PORT must be 465 or 587"
+        );
+        let account = Self {
+            from: get("SMTP_USER")?.to_owned(),
+            to: get("DIGEST_TO_EMAIL")?.to_owned(),
+            server: get("SMTP_HOST")?.to_owned(),
+            port: port.parse()?,
+            password: clean_password(get("SMTP_PASSWORD")?),
+        };
+        address(&account.from).context("check SMTP_USER")?;
+        address(&account.to).context("check DIGEST_TO_EMAIL")?;
+        Ok(account)
+    }
+
     fn connect(&self) -> Result<SmtpTransport> {
         let builder = match self.port {
             587 => SmtpTransport::starttls_relay(&self.server)?,
@@ -50,6 +77,29 @@ impl Account {
             .context("the email could not be sent")?;
         ensure!(answer.is_positive(), "the mail server refused the email");
         Ok(())
+    }
+}
+
+/// One value from `.env` text, without surrounding quotes. Empty counts as missing.
+fn env_value<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    let value = text.lines().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        (key.trim() == name).then(|| value.trim())
+    })?;
+    let value = ['"', '\'']
+        .iter()
+        .find_map(|q| value.strip_prefix(*q)?.strip_suffix(*q))
+        .unwrap_or(value);
+    (!value.is_empty()).then_some(value)
+}
+
+/// A true or false setting. It is on when it is left out.
+pub fn env_switch(text: &str, name: &str) -> Result<bool> {
+    match env_value(text, name) {
+        None => Ok(true),
+        Some(v) if v.eq_ignore_ascii_case("true") => Ok(true),
+        Some(v) if v.eq_ignore_ascii_case("false") => Ok(false),
+        Some(_) => bail!("{name} must be true or false"),
     }
 }
 

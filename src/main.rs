@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 use munshi::{
     ai::{Access, Ai},
     backtest::{self, Rule},
+    closing,
     config::{self, Config},
     digest,
     email::{self, Account},
@@ -179,6 +180,10 @@ fn main() -> Result<()> {
         Cmd::Email(EmailCmd::Preview) => {
             let mail = daily_email(&kite, &config)?;
             println!("{}", mail.text);
+            match email_account()? {
+                Some(_) => println!("\nNot sent. Your email account is ready."),
+                None => println!("\nNot sent. Email is not set up."),
+            }
             Ok(())
         }
         Cmd::Email(EmailCmd::Send { again }) => send_email(&kite, &config, again),
@@ -560,7 +565,31 @@ fn save_ai_key(config: &Config) -> Result<()> {
     Ok(())
 }
 
+/// The text of the private `.env` file in the settings folder, if there is one.
+fn email_env() -> Result<Option<String>> {
+    use std::os::unix::fs::PermissionsExt;
+    let path = paths::data_dir()?.join(".env");
+    let info = match std::fs::metadata(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        info => info.with_context(|| format!("cannot read {}", path.display()))?,
+    };
+    ensure!(
+        info.permissions().mode() & 0o077 == 0,
+        "other accounts can read your app password; run: chmod 600 \"{}\"",
+        path.display()
+    );
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("cannot read {}", path.display()))?;
+    Ok(Some(text))
+}
+
+/// The `.env` file comes first. Without one, the account is in Keychain.
 fn email_account() -> Result<Option<Account>> {
+    if let Some(text) = email_env()? {
+        return Account::from_env(&text)
+            .context("check the .env file in Munshi's settings folder")
+            .map(Some);
+    }
     secrets::get(secrets::EMAIL)?
         .map(|s| serde_json::from_str(&s).context("the saved email account is not valid"))
         .transpose()
@@ -577,6 +606,10 @@ fn ask_line(question: &str, default: &str) -> Result<String> {
 }
 
 fn email_setup() -> Result<()> {
+    ensure!(
+        email_env()?.is_none(),
+        "your email account is in the .env file in Munshi's settings folder; change it there"
+    );
     println!("Use an app password, not your normal password.");
     println!("For Gmail, create one at https://myaccount.google.com/apppasswords");
     let from = ask_line("Send from (email address)", "")?;
@@ -609,31 +642,47 @@ fn email_setup() -> Result<()> {
 fn daily_email(kite: &Kite, config: &Config) -> Result<digest::Email> {
     let now = report::now_ist();
     let day = digest::report_day(now);
-    let figures = digest::figures(kite, day).map_err(|e| match e {
-        KiteError::NotLoggedIn => "Kite was not logged in today.".to_owned(),
-        e => format!("Kite did not answer correctly ({e})."),
+    let figures = digest::figures(kite, day).or_else(|e| {
+        let reason = match e {
+            KiteError::NotLoggedIn => "Kite was not logged in today.".to_owned(),
+            e => format!("Kite did not answer correctly ({e})."),
+        };
+        closing::official(day).map_err(|e| {
+            eprintln!("NSE: {e:#}");
+            format!("{reason} NSE's closing file could not be read either.")
+        })
     });
-    let (stories, failed) = news::latest(&news::FEEDS, now);
+    let gold = closing::gold(day).map_err(|e| {
+        eprintln!("Gold: {e:#}");
+        "IBJA's page could not be read.".to_owned()
+    });
+    let news = news::sections(now);
     ensure!(
-        figures.is_ok() || !stories.is_empty(),
-        "no market figures and no news could be read"
+        figures.is_ok() || gold.is_ok() || news.iter().any(|n| !n.stories.is_empty()),
+        "no prices and no news could be read"
     );
     // A problem with Claude's settings must not stop the email.
     let ai = claude(config).unwrap_or_else(|e| {
         eprintln!("AI: {e:#}");
         None
     });
-    Ok(digest::write(&figures, &stories, &failed, ai.as_ref(), day))
+    Ok(digest::write(&figures, &gold, &news, ai.as_ref(), day))
 }
 
 fn send_email(kite: &Kite, config: &Config, again: bool) -> Result<()> {
     const SENT: &str = "email_sent";
-    let Some(account) = email_account()? else {
-        println!("Email is not set up. Run: munshi email setup");
-        return Ok(());
-    };
     let day = digest::report_day(report::now_ist()).to_string();
     let send = || -> Result<()> {
+        if let Some(text) = email_env()?
+            && !email::env_switch(&text, "SEND_DAILY_EMAIL")?
+        {
+            println!("The daily email is off: SEND_DAILY_EMAIL is false.");
+            return Ok(());
+        }
+        let Some(account) = email_account()? else {
+            println!("Email is not set up. Run: munshi email setup");
+            return Ok(());
+        };
         let ledger = ledger()?;
         if !again && ledger.note(SENT)?.as_ref() == Some(&day) {
             println!("The email for {day} was already sent.");

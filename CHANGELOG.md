@@ -11,10 +11,11 @@ What changed in Munshi, newest first. No version has been formally released yet.
 - `munshi swing status`, `munshi swing run` and `munshi swing resume`, and a 09:20 weekday job
 - Swing results next to the index ETF in the daily summary
 - `munshi backtest --rule trend`
-- Daily market email at 18:30 on weekdays, with index moves and five news stories, sent from your own account with an app password
+- Daily market email at 18:30 on weekdays, with the Nifty 50 close, the gold rate, index moves, and five stories each of Indian market, AI and geopolitical news, sent from your own account with an app password
 - Claude, through your Claude plan or an API key, to choose the news and explain the monthly report. It is off by default
 
 **Changed**
+- The email account can come from a private `.env` file in the settings folder instead of Keychain
 - If the Mac wakes late, jobs that wait for an answer now run one after another
 
 **Tested**

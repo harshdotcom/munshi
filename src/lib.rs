@@ -2,6 +2,7 @@
 pub mod ai;
 pub mod backtest;
 pub mod charges;
+pub mod closing;
 pub mod config;
 pub mod digest;
 pub mod email;

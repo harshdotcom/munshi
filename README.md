@@ -11,7 +11,7 @@ In Hindi, a *munshi* is the clerk who keeps the accounts and brings decisions to
 - **Swing practice**, optional: shows whether the market is up, and sends at most one simulated trade a week with its price, size, stop-loss and reason to sell
 - **Wealth report** once a month on Telegram: money added, profit, growth next to the index ETF, and holdings that are too large
 - **Holdings review:** size, profit and price trend of each share you own, next to the index
-- **Daily market email**, optional: index and sector moves, the long-term direction and five Indian market news stories with links
+- **Daily market email**, optional: the Nifty 50 closing price, the gold rate, index and sector moves, the long-term direction, and the top 5 Indian market, AI and geopolitical news stories with links
 - **Explanations by Claude**, optional: the monthly report in simple words, using your Claude plan or an API key
 - **Daily summary** on Telegram: holdings, profit and loss, margin, open positions, pending orders and active GTTs
 - **Optional budget:** adds an amount you choose on each trading day, up to a total you choose, and skips market holidays
@@ -71,6 +71,21 @@ The scheduled times use your Mac's time zone, and the Mac must be awake.
 
 Changes apply to new trading days. To use Munshi without a budget, delete the `[budget]` section.
 
+### Email settings in a .env file
+Instead of `munshi email setup`, you can put the account in `~/Library/Application Support/munshi/.env`. Munshi uses this file first when it exists:
+
+```
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="sender@example.com"
+SMTP_PASSWORD="your app password"
+DIGEST_TO_EMAIL="reader@example.com"
+SMTP_USE_TLS="true"
+SEND_DAILY_EMAIL="true"
+```
+
+Then run `chmod 600 ~/Library/Application\ Support/munshi/.env`. The app password is plain text in this file, so Keychain is safer. Do not keep the file in this repository: macOS can also block background jobs from reading it there.
+
 ## Commands
 | Command | What it does |
 |---|---|
@@ -78,7 +93,7 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 | `munshi check` | Shows whether Kite, Telegram and the budget are ready |
 | `munshi ai key` | Saves a Claude API key in Keychain, after testing it |
 | `munshi ai check` | Tests each way you chose to reach Claude |
-| `munshi email setup` | Saves your email account and app password in Keychain, after sending a test email |
+| `munshi email setup` | Saves your email account and app password in Keychain, after sending a test email. Not needed with a [`.env` file](#email-settings-in-a-env-file) |
 | `munshi email preview` | Prints the daily email without sending it |
 | `munshi email send` | Sends it, once a day. Add `--again` to repeat |
 | `munshi summary` | Prints today's summary |
@@ -100,11 +115,12 @@ Changes apply to new trading days. To use Munshi without a budget, delete the `[
 
 ## Privacy and security
 - Munshi never asks for your Kite password or 2FA code. You log in through the Kite CLI.
-- The Telegram bot token and chat ID, email account and app password, and Claude API key are stored in macOS Keychain.
+- The Telegram bot token and chat ID, email account and app password, and Claude API key are stored in macOS Keychain. If you choose a `.env` file for email, that password is plain text on your Mac, and Munshi refuses the file if other accounts can read it.
 - Your settings and budget database stay on your Mac, in `~/Library/Application Support/munshi`.
 - Each person runs their own copy with their own Kite login and Telegram bot. There is no shared server.
 - Summaries pass through Telegram's servers and include your portfolio totals.
 - The daily email holds only public market figures and news, not your holdings.
+- Index figures come from Kite. On a day without a Kite login they come from the latest official NSE file, which NSE publishes late in the evening, so the email shows their date. The gold rate comes from IBJA, for 10 grams, without GST or making charges.
 - With AI on, Claude gets public market figures and news items each day, and percentage results once a month. It never gets rupee amounts, share names or your account details from Munshi.
 - Claude runs through [Claude Code](https://code.claude.com/docs) with no tools, so text in a news story cannot make it do anything. Use your own sign-in, for yourself only.
 - An API key is used only when `"key"` is in `ai.use`, with a limit of $0.25 for each request.

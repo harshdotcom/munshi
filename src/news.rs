@@ -4,7 +4,9 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, FixedOffset};
 use std::{collections::HashSet, thread};
 
-pub const FEEDS: [(&str, &str); 5] = [
+type Feeds = &'static [(&'static str, &'static str)];
+
+const MARKET: Feeds = &[
     (
         "Economic Times",
         "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
@@ -23,6 +25,40 @@ pub const FEEDS: [(&str, &str); 5] = [
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml",
     ),
 ];
+const AI: Feeds = &[
+    ("Mint AI", "https://www.livemint.com/rss/AI"),
+    (
+        "Economic Times Tech",
+        "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms",
+    ),
+    (
+        "Indian Express AI",
+        "https://indianexpress.com/section/technology/artificial-intelligence/feed/",
+    ),
+    (
+        "CNBC Technology",
+        "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+    ),
+    ("The Decoder", "https://the-decoder.com/feed/"),
+    ("Ars Technica", "https://arstechnica.com/ai/feed/"),
+    ("Wired", "https://www.wired.com/feed/tag/ai/latest/rss"),
+];
+const WORLD: Feeds = &[
+    ("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    (
+        "The Hindu",
+        "https://www.thehindu.com/news/international/feeder/default.rss",
+    ),
+    (
+        "Economic Times World",
+        "https://economictimes.indiatimes.com/news/international/rssfeeds/858478126.cms",
+    ),
+    (
+        "CNBC World",
+        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362",
+    ),
+];
 const PER_FEED: usize = 15;
 /// Two headlines sharing this part of their words are the same story.
 const SAME_STORY: f64 = 0.6;
@@ -36,8 +72,55 @@ pub struct Story {
     pub time: DateTime<FixedOffset>,
 }
 
+/// One part of the email, with the stories to choose from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Section {
+    pub title: &'static str,
+    pub stories: Vec<Story>,
+    pub failed: Vec<String>,
+}
+
+/// The three news parts, in the order of the email.
+pub fn sections(now: DateTime<FixedOffset>) -> Vec<Section> {
+    let read = |title, feeds, keep: fn(&Story) -> bool| {
+        let (stories, failed) = latest(feeds, now, keep);
+        Section {
+            title,
+            stories,
+            failed,
+        }
+    };
+    vec![
+        read("Indian market news", MARKET, |_| true),
+        read("AI news", AI, about_ai),
+        read("geopolitical news", WORLD, |_| true),
+    ]
+}
+
+/// Some technology feeds also carry other news.
+fn about_ai(s: &Story) -> bool {
+    let text = format!("{} {}", s.title, s.about).to_lowercase();
+    text.contains("artificial intelligence")
+        || text.split(|c: char| !c.is_alphanumeric()).any(|w| {
+            [
+                "ai",
+                "openai",
+                "chatgpt",
+                "anthropic",
+                "nvidia",
+                "llm",
+                "llms",
+            ]
+            .contains(&w)
+        })
+}
+
 /// Recent stories, newest first, and the names of feeds that failed.
-pub fn latest(feeds: &[(&str, &str)], now: DateTime<FixedOffset>) -> (Vec<Story>, Vec<String>) {
+fn latest(
+    feeds: &[(&str, &str)],
+    now: DateTime<FixedOffset>,
+    keep: fn(&Story) -> bool,
+) -> (Vec<Story>, Vec<String>) {
     let answers: Vec<_> = thread::scope(|s| {
         let running: Vec<_> = feeds
             .iter()
@@ -51,7 +134,10 @@ pub fn latest(feeds: &[(&str, &str)], now: DateTime<FixedOffset>) -> (Vec<Story>
     let (mut all, mut failed) = (Vec::new(), Vec::new());
     for (name, answer) in answers {
         match answer {
-            Ok(stories) => all.push(stories),
+            Ok(mut stories) => {
+                stories.retain(keep);
+                all.push(stories);
+            }
             Err(e) => {
                 eprintln!("{name}: {e:#}");
                 failed.push(name.to_owned());
@@ -86,7 +172,7 @@ fn recent(feeds: &[Vec<Story>], now: DateTime<FixedOffset>, hours: i64) -> Vec<S
     kept
 }
 
-fn same_story(a: &str, b: &str) -> bool {
+pub fn same_story(a: &str, b: &str) -> bool {
     let words = |t: &str| -> HashSet<String> {
         t.to_lowercase()
             .split(|c: char| !c.is_alphanumeric())
@@ -100,19 +186,23 @@ fn same_story(a: &str, b: &str) -> bool {
 }
 
 fn read(name: &str, url: &str) -> Result<Vec<Story>> {
+    parse(name, &fetch(url)?)
+}
+
+/// Reads a public page.
+pub fn fetch(url: &str) -> std::result::Result<Vec<u8>, ureq::Error> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(30)))
         .build()
         .into();
-    let body = agent
+    agent
         .get(url)
         .header("User-Agent", "rss-reader/1.0")
         .call()?
         .body_mut()
         .with_config()
         .limit(5_000_000)
-        .read_to_vec()?;
-    parse(name, &body)
+        .read_to_vec()
 }
 
 fn parse(name: &str, body: &[u8]) -> Result<Vec<Story>> {
@@ -189,6 +279,19 @@ mod tests {
                  <description>D</description>{items}</channel></rss>"
         )
         .into_bytes()
+    }
+
+    #[test]
+    fn ai_news_is_about_ai() {
+        let story = |title: &str| Story {
+            source: "A".into(),
+            title: title.into(),
+            link: "https://a".into(),
+            about: String::new(),
+            time: "2026-12-28T18:30:00+05:30".parse().unwrap(),
+        };
+        assert!(about_ai(&story("New AI-chip rules")) && about_ai(&story("Nvidia's results")));
+        assert!(!about_ai(&story("Airline said it paid again")));
     }
 
     #[test]
