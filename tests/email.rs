@@ -57,21 +57,27 @@ cat "$dir/answer""#,
     (dir, ai)
 }
 
-/// Items 0 to 7 are market news, 8 to 15 AI news and 16 to 23 world news.
+/// Items 0 to 7 are market news, 8 to 15 AI news, 16 to 23 world
+/// news and 24 to 35 security news.
 fn news() -> Vec<Section> {
-    ["market news", "AI news", "world news"]
-        .into_iter()
-        .zip([0, 8, 16])
-        .map(|(title, first)| Section {
-            title,
-            stories: stories(first),
-            failed: vec![],
-        })
-        .collect()
+    [
+        ("market news", 5, 0..8),
+        ("AI news", 5, 8..16),
+        ("world news", 5, 16..24),
+        ("security news", 10, 24..36),
+    ]
+    .into_iter()
+    .map(|(title, top, numbers)| Section {
+        title,
+        top,
+        stories: stories(numbers),
+        failed: vec![],
+    })
+    .collect()
 }
 
-fn stories(first: usize) -> Vec<Story> {
-    (first..first + 8)
+fn stories(numbers: std::ops::Range<usize>) -> Vec<Story> {
+    numbers
         .map(|n| Story {
             source: format!("Paper {}", n % 3),
             title: format!("Story{n} <b>falls {n}5%"),
@@ -116,7 +122,7 @@ fn picks(market: &[usize], ai: &[usize], world: &[usize]) -> serde_json::Value {
     };
     json!({
         "summary": "The Nifty 50 fell 1.20%.",
-        "market": list(market), "ai": list(ai), "world": list(world)
+        "market": list(market), "ai": list(ai), "world": list(world), "security": []
     })
 }
 
@@ -186,13 +192,15 @@ fn claude_chooses_but_cannot_invent_stories_or_numbers() {
     // Repeated, unknown and other parts' items are skipped. Short parts are filled.
     let mut answer = picks(&[7, 2, 2, 99, 9, 4, 1, 0, 3], &[15, 3, 14], &[]);
     answer["market"][1]["why"] = json!("It fell 26%.");
+    answer["security"] = json!([{"number": 35, "why": "It fell 355%."}, {"number": 1, "why": ""}]);
     let (_dir, ai) = claude(&answer, &[Access::Subscription], None);
     let d = day("2026-12-28");
     let mail = digest::write(&figures(), &gold(), &news(), Some(&ai), d);
     assert_eq!(mail.subject, "Indian market, 28 Dec 2026: Nifty 50 -1.20%");
     let has = |s: &str| assert!(mail.text.contains(s), "{s} missing from {}", mail.text);
     let (market, rest) = mail.text.split_once("Top 5 AI news").unwrap();
-    let (ai_news, world) = rest.split_once("Top 5 world news").unwrap();
+    let (ai_news, rest) = rest.split_once("Top 5 world news").unwrap();
+    let (world, security) = rest.split_once("Top 10 security news").unwrap();
     let titles = |part: &str| -> Vec<String> {
         let words = part.split_whitespace();
         words
@@ -203,6 +211,9 @@ fn claude_chooses_but_cannot_invent_stories_or_numbers() {
     assert_eq!(titles(market), ["7", "2", "4", "1", "0"]);
     assert_eq!(titles(ai_news)[..2], ["15", "14"]);
     assert_eq!((titles(ai_news).len(), titles(world).len()), (5, 5));
+    assert_eq!(titles(security)[0], "35");
+    assert_eq!(titles(security).len(), 10);
+    has("It fell 355%.");
     assert!(!mail.text.contains("26%"));
     has("The Nifty 50 fell 1.20%.");
     has("It fell 75%.");
@@ -259,6 +270,7 @@ fn the_email_is_complete_without_claude_or_prices() {
         "5. Story4",
         "No AI news today",
         "Top 5 world news",
+        "Top 10 security news",
         "Could not read: Mint.",
         "not advice",
     ] {
