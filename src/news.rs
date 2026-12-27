@@ -59,6 +59,27 @@ const WORLD: Feeds = &[
         "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362",
     ),
 ];
+/// These also cover attacks on AI systems and attacks that use AI.
+const SECURITY: Feeds = &[
+    (
+        "The Hacker News",
+        "https://feeds.feedburner.com/TheHackersNews",
+    ),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/"),
+    ("SecurityWeek", "https://www.securityweek.com/feed/"),
+    ("Dark Reading", "https://www.darkreading.com/rss.xml"),
+    ("The Record", "https://therecord.media/feed"),
+    ("CyberScoop", "https://cyberscoop.com/feed/"),
+    (
+        "The Register",
+        "https://www.theregister.com/security/headlines.rss",
+    ),
+    ("Krebs on Security", "https://krebsonsecurity.com/feed/"),
+    (
+        "Infosecurity Magazine",
+        "https://www.infosecurity-magazine.com/rss/news/",
+    ),
+];
 const PER_FEED: usize = 15;
 /// Two headlines sharing this part of their words are the same story.
 const SAME_STORY: f64 = 0.6;
@@ -76,24 +97,33 @@ pub struct Story {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Section {
     pub title: &'static str,
+    /// How many stories the email shows.
+    pub top: usize,
     pub stories: Vec<Story>,
     pub failed: Vec<String>,
 }
 
-/// The three news parts, in the order of the email.
+/// The four news parts, in the order of the email.
 pub fn sections(now: DateTime<FixedOffset>) -> Vec<Section> {
-    let read = |title, feeds, keep: fn(&Story) -> bool| {
-        let (stories, failed) = latest(feeds, now, keep);
+    let read = |title, top, feeds, keep: fn(&Story) -> bool| {
+        let (stories, failed) = latest(feeds, now, top, keep);
         Section {
             title,
+            top,
             stories,
             failed,
         }
     };
     vec![
-        read("Indian market news", MARKET, |_| true),
-        read("AI news", AI, about_ai),
-        read("geopolitical news", WORLD, |_| true),
+        read("Indian market news", 5, MARKET, |_| true),
+        read("AI news", 5, AI, about_ai),
+        read("geopolitical news", 5, WORLD, |_| true),
+        read(
+            "cyber attack, cybersecurity and AI security news",
+            10,
+            SECURITY,
+            |_| true,
+        ),
     ]
 }
 
@@ -119,6 +149,7 @@ fn about_ai(s: &Story) -> bool {
 fn latest(
     feeds: &[(&str, &str)],
     now: DateTime<FixedOffset>,
+    top: usize,
     keep: fn(&Story) -> bool,
 ) -> (Vec<Story>, Vec<String>) {
     let answers: Vec<_> = thread::scope(|s| {
@@ -147,7 +178,7 @@ fn latest(
     // A quiet day or a weekend may need a longer look back.
     let within = |hours| recent(&all, now, hours);
     let day = within(24);
-    (if day.len() >= 5 { day } else { within(72) }, failed)
+    (if day.len() >= top { day } else { within(72) }, failed)
 }
 
 fn recent(feeds: &[Vec<Story>], now: DateTime<FixedOffset>, hours: i64) -> Vec<Story> {
